@@ -60,9 +60,13 @@
       'controls.fire': '舰炮开火',
       'controls.pause': '暂停 / 继续',
       'controls.touchStick': '十字键 / 滑动',
+      'controls.touchSwipe': '四向滑动',
       'controls.touchSteer': '切换航道',
       'controls.touchButton': '右下按钮',
+      'controls.touchButtonCenter': '中间按钮',
       'controls.touchFire': '舰炮开火',
+      'controls.hideDpad': '隐藏十字键',
+      'controls.hideDpadSub': '改为纯手势操作，开火键自动居中',
       'controls.noteMouseFire': '鼠标左键 开火',
       'controls.noteMute': '静音',
       'controls.notePause': '暂停 / 继续',
@@ -105,7 +109,9 @@
       'hint.fire': '舰炮',
       'hint.pause': '暂停',
       'hint.touchMove': '四向滑动或十字键切换航道',
+      'hint.touchMoveGesture': '四向滑动切换航道',
       'hint.touchFire': '右下按钮舰炮开火',
+      'hint.touchFireCenter': '中间按钮舰炮开火',
       'fire.aria': '舰炮开火',
       'fire.title': '优先锁定当前航道目标（J / Z / 鼠标左键）',
       'fire.label': '开火',
@@ -211,9 +217,13 @@
       'controls.fire': 'Fire cannons',
       'controls.pause': 'Pause / Resume',
       'controls.touchStick': 'D-pad / Swipe',
+      'controls.touchSwipe': 'Four-way swipe',
       'controls.touchSteer': 'Switch lane',
       'controls.touchButton': 'Right button',
+      'controls.touchButtonCenter': 'Center button',
       'controls.touchFire': 'Fire',
+      'controls.hideDpad': 'Hide D-pad',
+      'controls.hideDpadSub': 'Use swipe-only controls; fire button moves to center',
       'controls.noteMouseFire': 'Left click to fire',
       'controls.noteMute': 'Mute',
       'controls.notePause': 'Pause / Resume',
@@ -256,7 +266,9 @@
       'hint.fire': 'Cannons',
       'hint.pause': 'Pause',
       'hint.touchMove': 'Swipe or use D-pad to switch lanes',
+      'hint.touchMoveGesture': 'Swipe to switch lanes',
       'hint.touchFire': 'Right button to fire',
+      'hint.touchFireCenter': 'Center button to fire',
       'fire.aria': 'Fire cannons',
       'fire.title': 'Lock current lane target first (J / Z / Left click)',
       'fire.label': 'FIRE',
@@ -369,10 +381,26 @@
     return 'en';
   }
 
+  function syncGestureLabels() {
+    if (dom.touchStickLabel) {
+      dom.touchStickLabel.setAttribute('data-i18n', gestureOnly ? 'controls.touchSwipe' : 'controls.touchStick');
+    }
+    if (dom.touchButtonLabel) {
+      dom.touchButtonLabel.setAttribute('data-i18n', gestureOnly ? 'controls.touchButtonCenter' : 'controls.touchButton');
+    }
+    if (dom.hintMoveLabel) {
+      dom.hintMoveLabel.setAttribute('data-i18n', gestureOnly ? 'hint.touchMoveGesture' : 'hint.touchMove');
+    }
+    if (dom.hintFireLabel) {
+      dom.hintFireLabel.setAttribute('data-i18n', gestureOnly ? 'hint.touchFireCenter' : 'hint.touchFire');
+    }
+  }
+
   function applyLanguage(lang, staticOnly) {
     currentLang = lang === 'en' ? 'en' : 'zh';
     document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
     document.title = t('meta.title');
+    syncGestureLabels();
 
     var description = document.querySelector('meta[name="description"]');
     if (description) description.setAttribute('content', t('meta.description'));
@@ -440,6 +468,30 @@
     if (sound) sound.uiClick();
   }
 
+  function applyGestureUi() {
+    syncGestureLabels();
+    document.body.classList.toggle('is-gesture-only', gestureOnly);
+    if (dom.gestureToggle) {
+      dom.gestureToggle.setAttribute('aria-checked', gestureOnly ? 'true' : 'false');
+    }
+    if (dom.dpad) {
+      dom.dpad.classList.toggle('is-hidden', mode !== 'playing' || gestureOnly);
+    }
+    applyLanguage(currentLang, true);
+  }
+
+  function setGestureOnly(enabled) {
+    gestureOnly = !!enabled;
+    try {
+      window.localStorage.setItem(STORE_GESTURE, gestureOnly ? '1' : '0');
+    } catch (err) {
+      /* 无法写入本地存储时仅切换当前会话 */
+    }
+    applyGestureUi();
+    if (sound) sound.uiClick();
+    blurActive();
+  }
+
   /* ------------------------------------------------------------------------
      DOM 缓存与启动错误处理
      ------------------------------------------------------------------------ */
@@ -483,6 +535,12 @@
     dom.startBtn = byId('startBtn');
     dom.controlPanel = byId('controlPanel');
     dom.controlToggle = byId('controlToggle');
+    dom.gestureSetting = byId('gestureSetting');
+    dom.gestureToggle = byId('gestureToggle');
+    dom.touchStickLabel = byId('touchStickLabel');
+    dom.touchButtonLabel = byId('touchButtonLabel');
+    dom.hintMoveLabel = byId('hintMoveLabel');
+    dom.hintFireLabel = byId('hintFireLabel');
     dom.menuMuteBtn = byId('menuMuteBtn');
     dom.menuMuteLabel = byId('menuMuteLabel');
     dom.menuLangBtn = byId('menuLangBtn');
@@ -596,6 +654,7 @@
 
   var STORE_BEST = 'astro-sprint-best-v1';
   var STORE_DIST = 'astro-sprint-best-distance-v1';
+  var STORE_GESTURE = 'astro-sprint-gesture-only-v1';
 
   var POWER_META = {
     shield: { color: '#5fe6ff', hex: 0x5fe6ff, icon: 'shield', seconds: SHIELD_TIME },
@@ -614,6 +673,7 @@
   var hudCache = {};
   var prefersReduced = false;
   var controlsSeen = false;
+  var gestureOnly = false;
 
   var renderer = null;
   var scene = null;
@@ -1648,6 +1708,7 @@
     prefersReduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     bestScore = loadNumber(STORE_BEST, 0);
     bestDistance = loadNumber(STORE_DIST, 0);
+    gestureOnly = loadNumber(STORE_GESTURE, 0) === 1;
     sound = new AudioNS.SoundEngine();
 
     initRenderer();
@@ -1661,6 +1722,7 @@
     buildPowerChips();
     bindEvents();
     setControlsExpanded(true);
+    applyGestureUi();
     updateMuteUi();
     updateMenuStats();
 
@@ -6472,7 +6534,7 @@
     dom.powerups.classList.toggle('is-hidden', !showPower);
     dom.touchHint.classList.toggle('is-hidden', !showHint);
     if (dom.dpad) {
-      dom.dpad.classList.toggle('is-hidden', next !== 'playing');
+      dom.dpad.classList.toggle('is-hidden', next !== 'playing' || gestureOnly);
     }
     dom.fireBtn.classList.toggle('is-hidden', next !== 'playing');
     dom.fireBtn.classList.remove('is-firing');
@@ -6937,6 +6999,11 @@
       dom.controlToggle.addEventListener('click', function () {
         var collapsed = dom.controlPanel.classList.contains('is-collapsed');
         setControlsExpanded(collapsed);
+      });
+    }
+    if (dom.gestureToggle) {
+      dom.gestureToggle.addEventListener('click', function () {
+        setGestureOnly(!gestureOnly);
       });
     }
     dom.menuMuteBtn.addEventListener('click', toggleMute);

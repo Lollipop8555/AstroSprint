@@ -6,16 +6,16 @@
 
 'use strict';
 
-var CACHE_NAME = 'xingji-kuangbiao-v59';
+var CACHE_NAME = 'xingji-kuangbiao-v60';
 var CORE_ASSETS = [
   './',
   './index.html',
-  './css/style.css?v=59',
-  './js/audio.js?v=59',
-  './js/patterns.js?v=59',
-  './js/game.js?v=59',
-  './vendor/three.min.js?v=59',
-  './manifest.webmanifest?v=59',
+  './css/style.css?v=60',
+  './js/audio.js?v=60',
+  './js/patterns.js?v=60',
+  './js/game.js?v=60',
+  './vendor/three.min.js?v=60',
+  './manifest.webmanifest?v=60',
   './assets/favicon.svg',
   './assets/icons/favicon-32.png',
   './assets/icons/apple-touch-icon.png',

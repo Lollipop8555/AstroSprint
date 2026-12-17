@@ -15,12 +15,12 @@
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
-  <link rel="manifest" href="manifest.webmanifest?v=59">
+  <link rel="manifest" href="manifest.webmanifest?v=60">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="css/style.css?v=59">
+  <link rel="stylesheet" href="css/style.css?v=60">
 </head>
 <body data-mode="loading">
 
@@ -157,8 +157,8 @@
       <span class="hint-item"><kbd>Space</kbd> <span data-i18n="hint.pause">暂停</span></span>
     </div>
     <div class="touch-hint__mobile">
-      <span><svg class="icon" aria-hidden="true"><use href="#i-move"/></svg><span data-i18n="hint.touchMove">左下摇杆控制航向</span></span>
-      <span><svg class="icon" aria-hidden="true"><use href="#i-crosshair"/></svg><span data-i18n="hint.touchFire">右下按钮舰炮开火</span></span>
+      <span><svg class="icon" aria-hidden="true"><use href="#i-move"/></svg><span id="hintMoveLabel" data-i18n="hint.touchMove">左下摇杆控制航向</span></span>
+      <span><svg class="icon" aria-hidden="true"><use href="#i-crosshair"/></svg><span id="hintFireLabel" data-i18n="hint.touchFire">右下按钮舰炮开火</span></span>
     </div>
   </div>
 
@@ -292,12 +292,20 @@
           <div class="touch-grid">
             <div class="touch-chip">
               <span class="touch-chip__arrows"><svg class="icon" aria-hidden="true"><use href="#i-move"/></svg></span>
-              <span class="touch-chip__copy"><span data-i18n="controls.touchStick">左下摇杆</span><b data-i18n="controls.touchSteer">控制航向</b></span>
+              <span class="touch-chip__copy"><span id="touchStickLabel" data-i18n="controls.touchStick">左下摇杆</span><b data-i18n="controls.touchSteer">控制航向</b></span>
             </div>
             <div class="touch-chip">
               <span class="touch-chip__arrows"><svg class="icon" aria-hidden="true"><use href="#i-crosshair"/></svg></span>
-              <span class="touch-chip__copy"><span data-i18n="controls.touchButton">右下按钮</span><b data-i18n="controls.touchFire">舰炮开火</b></span>
+              <span class="touch-chip__copy"><span id="touchButtonLabel" data-i18n="controls.touchButton">右下按钮</span><b data-i18n="controls.touchFire">舰炮开火</b></span>
             </div>
+          </div>
+
+          <div id="gestureSetting" class="gesture-setting">
+            <span class="gesture-setting__copy">
+              <b data-i18n="controls.hideDpad">隐藏十字键</b>
+              <small data-i18n="controls.hideDpadSub">改为纯手势操作，开火键自动居中</small>
+            </span>
+            <button id="gestureToggle" class="gesture-switch" type="button" role="switch" aria-checked="false" aria-label="隐藏十字键" data-i18n-aria="controls.hideDpad"></button>
           </div>
 
           <p class="control-note">
@@ -458,9 +466,9 @@
 </noscript>
 
 <!-- 本地依赖保证 PWA 离线启动 -->
-<script src="vendor/three.min.js?v=59"></script>
-<script src="js/audio.js?v=59"></script>
-<script src="js/patterns.js?v=59"></script>
-<script src="js/game.js?v=59"></script>
+<script src="vendor/three.min.js?v=60"></script>
+<script src="js/audio.js?v=60"></script>
+<script src="js/patterns.js?v=60"></script>
+<script src="js/game.js?v=60"></script>
 </body>
 </html>
