@@ -1105,20 +1105,20 @@ body[data-mode="over"] .hud {
   color: var(--cyan);
 }
 
-/* Virtual flight stick (coarse pointer devices) */
-.joystick {
+/* Direction pad (coarse pointer devices) */
+.dpad {
   position: fixed;
   left: clamp(16px, 4vw, 36px);
   bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   z-index: 34;
   display: none;
-  align-items: center;
-  justify-content: center;
-  width: 132px;
-  height: 132px;
-  border: 1.5px solid rgba(95, 230, 255, 0.34);
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 50%, rgba(18, 36, 78, 0.36) 0%, rgba(5, 10, 28, 0.76) 72%);
+  grid-template-columns: repeat(3, 44px);
+  grid-template-rows: repeat(3, 44px);
+  gap: 4px;
+  padding: 8px;
+  border: 1.5px solid rgba(95, 230, 255, 0.3);
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 50%, rgba(18, 36, 78, 0.34) 0%, rgba(5, 10, 28, 0.76) 74%);
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.38), inset 0 0 24px rgba(95, 230, 255, 0.1);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
@@ -1129,45 +1129,71 @@ body[data-mode="over"] .hud {
   transition: opacity 0.25s ease, visibility 0.25s ease, border-color 0.2s ease;
 }
 
-.joystick__ring {
-  position: absolute;
-  inset: 18px;
-  border: 1px dashed rgba(130, 190, 255, 0.28);
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.joystick__knob {
-  position: relative;
-  z-index: 1;
+.dpad__btn {
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
-  border: 1.5px solid rgba(130, 240, 255, 0.74);
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(130, 190, 255, 0.3);
+  border-radius: 12px;
+  background: rgba(10, 24, 58, 0.72);
+  color: #c8f6ff;
+  cursor: pointer;
+  touch-action: none;
+  transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.dpad__btn .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.dpad__btn:active,
+.dpad__btn.is-pressed {
+  border-color: rgba(150, 245, 255, 0.82);
+  background: rgba(95, 230, 255, 0.22);
+  box-shadow: 0 0 18px rgba(95, 230, 255, 0.34), inset 0 0 12px rgba(150, 245, 255, 0.22);
+  transform: scale(0.94);
+}
+
+.dpad__btn--up {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.dpad__btn--left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.dpad__center {
+  grid-column: 2;
+  grid-row: 2;
+  display: grid;
+  place-items: center;
+  border: 1px dashed rgba(130, 190, 255, 0.22);
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, rgba(140, 245, 255, 0.46), rgba(12, 28, 66, 0.95) 70%);
-  color: #eafdff;
-  box-shadow: 0 0 18px rgba(95, 230, 255, 0.32), inset 0 0 12px rgba(95, 230, 255, 0.15);
-  pointer-events: none;
-  transition: transform 0.08s linear, box-shadow 0.15s ease;
-  will-change: transform;
+  background: rgba(8, 18, 44, 0.52);
 }
 
-.joystick.is-active {
-  border-color: rgba(150, 245, 255, 0.7);
-  box-shadow: 0 0 0 6px rgba(95, 230, 255, 0.09), 0 12px 34px rgba(0, 0, 0, 0.42), inset 0 0 28px rgba(95, 230, 255, 0.16);
+.dpad__center::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(150, 245, 255, 0.42);
+  box-shadow: 0 0 12px rgba(95, 230, 255, 0.5);
 }
 
-.joystick.is-active .joystick__knob {
-  transition: none;
-  box-shadow: 0 0 26px rgba(95, 230, 255, 0.56), inset 0 0 14px rgba(150, 245, 255, 0.28);
+.dpad__btn--right {
+  grid-column: 3;
+  grid-row: 2;
 }
 
-.joystick__knob .icon {
-  width: 22px;
-  height: 22px;
-  opacity: 0.9;
+.dpad__btn--down {
+  grid-column: 2;
+  grid-row: 3;
 }
 
 /* In-flight fire button (mouse, keyboard + independent touch attack control) */
@@ -1266,6 +1292,53 @@ body[data-mode="over"] .hud {
   z-index: 26;
   overflow: hidden;
   pointer-events: none;
+}
+
+.lock-reticle {
+  position: fixed;
+  z-index: 25;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  color: var(--cyan);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0 8px rgba(95, 230, 255, 0.76));
+  transition: opacity 0.12s ease, color 0.15s ease;
+  will-change: left, top, width, height;
+}
+
+.lock-reticle .icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  stroke-width: 1.55;
+  animation: lockSpin 3.8s linear infinite;
+}
+
+.lock-reticle::after {
+  content: "";
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 10px currentColor;
+}
+
+.lock-reticle.is-fallback {
+  color: var(--amber);
+  filter: drop-shadow(0 0 8px rgba(255, 182, 72, 0.7));
+}
+
+@keyframes lockSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .fork-layer {
@@ -3094,8 +3167,8 @@ body[data-mode="menu"] .start-screen__panel > *:nth-child(7) { animation-delay: 
     display: flex;
   }
 
-  .joystick {
-    display: flex;
+  .dpad {
+    display: grid;
   }
 
   .fire-btn__key {
@@ -3114,7 +3187,7 @@ body[data-mode="menu"] .start-screen__panel > *:nth-child(7) { animation-delay: 
   }
 
   .touch-hint {
-    bottom: calc(176px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(200px + env(safe-area-inset-bottom, 0px));
   }
 
   .control-tag:not(.control-tag--touch) {
@@ -3161,20 +3234,25 @@ body[data-mode="menu"] .start-screen__panel > *:nth-child(7) { animation-delay: 
 }
 
 @media (hover: none) and (max-height: 520px), (pointer: coarse) and (max-height: 520px) {
-  .joystick {
+  .dpad {
     left: 14px;
     bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-    width: 110px;
-    height: 110px;
+    grid-template-columns: repeat(3, 36px);
+    grid-template-rows: repeat(3, 36px);
+    gap: 3px;
+    padding: 6px;
+    border-radius: 14px;
   }
 
-  .joystick__ring {
-    inset: 15px;
+  .dpad__btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
   }
 
-  .joystick__knob {
-    width: 46px;
-    height: 46px;
+  .dpad__btn .icon {
+    width: 17px;
+    height: 17px;
   }
 
   .fire-btn {

@@ -15,12 +15,12 @@
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
-  <link rel="manifest" href="manifest.webmanifest?v=54">
+  <link rel="manifest" href="manifest.webmanifest?v=57">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="css/style.css?v=54">
+  <link rel="stylesheet" href="css/style.css?v=57">
 </head>
 <body data-mode="loading">
 
@@ -162,14 +162,23 @@
     </div>
   </div>
 
-  <div id="joystick" class="joystick is-hidden" data-no-swipe aria-label="航行摇杆" data-i18n-aria="controls.joystickAria">
-    <span class="joystick__ring" aria-hidden="true"></span>
-    <span id="joystickKnob" class="joystick__knob" aria-hidden="true">
-      <svg class="icon"><use href="#i-move"/></svg>
-    </span>
+  <div id="dpad" class="dpad is-hidden" data-no-swipe role="group" aria-label="方向键" data-i18n-aria="controls.dpadAria">
+    <button class="dpad__btn dpad__btn--up" type="button" data-lane-dir="up" aria-label="向上换层" data-i18n-aria="controls.up">
+      <svg class="icon" aria-hidden="true"><use href="#i-arrow-up"/></svg>
+    </button>
+    <button class="dpad__btn dpad__btn--left" type="button" data-lane-dir="left" aria-label="向左换道" data-i18n-aria="controls.left">
+      <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+    </button>
+    <span class="dpad__center" aria-hidden="true"></span>
+    <button class="dpad__btn dpad__btn--right" type="button" data-lane-dir="right" aria-label="向右换道" data-i18n-aria="controls.right">
+      <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+    </button>
+    <button class="dpad__btn dpad__btn--down" type="button" data-lane-dir="down" aria-label="向下换层" data-i18n-aria="controls.down">
+      <svg class="icon" aria-hidden="true"><use href="#i-arrow-down"/></svg>
+    </button>
   </div>
 
-  <button id="fireBtn" class="fire-btn is-hidden" type="button" aria-label="舰炮开火" title="沿当前航向开火（J / Z / 鼠标左键）" data-i18n-aria="fire.aria" data-i18n-title="fire.title">
+  <button id="fireBtn" class="fire-btn is-hidden" type="button" aria-label="舰炮开火" title="优先锁定当前航道目标（J / Z / 鼠标左键）" data-i18n-aria="fire.aria" data-i18n-title="fire.title">
     <span class="fire-btn__pulse" aria-hidden="true"></span>
     <svg class="icon" aria-hidden="true"><use href="#i-crosshair"/></svg>
     <span class="fire-btn__label" data-i18n="fire.label">开火</span>
@@ -177,6 +186,9 @@
   </button>
 
   <div id="floatLayer" class="float-layer" aria-hidden="true"></div>
+  <div id="lockReticle" class="lock-reticle is-hidden" aria-hidden="true">
+    <svg class="icon" viewBox="0 0 24 24"><use href="#i-crosshair"/></svg>
+  </div>
   <div id="forkLayer" class="fork-layer is-hidden" aria-live="polite">
     <div id="forkChoiceLeft" class="fork-choice fork-choice--left">
       <span class="fork-choice__side"><span aria-hidden="true">←</span> <span data-i18n="fork.left">左航道</span></span>
@@ -261,11 +273,11 @@
           <div class="control-grid">
             <div class="control-row">
               <div class="control-row__keys"><kbd>A</kbd><kbd>D</kbd><span>/</span><kbd>←</kbd><kbd>→</kbd></div>
-              <b data-i18n="controls.lateral">横向航行</b>
+              <b data-i18n="controls.lateral">横向换道</b>
             </div>
             <div class="control-row">
               <div class="control-row__keys"><kbd>W</kbd><kbd>S</kbd><span>/</span><kbd>↑</kbd><kbd>↓</kbd></div>
-              <b data-i18n="controls.vertical">升降航向</b>
+              <b data-i18n="controls.vertical">纵向换层</b>
             </div>
             <div class="control-row">
               <div class="control-row__keys"><kbd>J</kbd><kbd>Z</kbd></div>
@@ -437,9 +449,9 @@
 </noscript>
 
 <!-- 本地依赖保证 PWA 离线启动 -->
-<script src="vendor/three.min.js?v=54"></script>
-<script src="js/audio.js?v=54"></script>
-<script src="js/patterns.js?v=54"></script>
-<script src="js/game.js?v=54"></script>
+<script src="vendor/three.min.js?v=57"></script>
+<script src="js/audio.js?v=57"></script>
+<script src="js/patterns.js?v=57"></script>
+<script src="js/game.js?v=57"></script>
 </body>
 </html>

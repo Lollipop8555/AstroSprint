@@ -55,18 +55,22 @@
       'controls.title': '操作说明',
       'controls.keyboard': '键盘',
       'controls.touch': '触屏',
-      'controls.lateral': '横向航行',
-      'controls.vertical': '升降航向',
+      'controls.lateral': '横向换道',
+      'controls.vertical': '纵向换层',
       'controls.fire': '舰炮开火',
       'controls.pause': '暂停 / 继续',
-      'controls.touchStick': '左下摇杆',
-      'controls.touchSteer': '控制航向',
+      'controls.touchStick': '十字键 / 滑动',
+      'controls.touchSteer': '切换航道',
       'controls.touchButton': '右下按钮',
       'controls.touchFire': '舰炮开火',
       'controls.noteMouseFire': '鼠标左键 开火',
       'controls.noteMute': '静音',
       'controls.notePause': '暂停 / 继续',
-      'controls.joystickAria': '航行摇杆',
+      'controls.dpadAria': '方向键',
+      'controls.up': '向上换层',
+      'controls.down': '向下换层',
+      'controls.left': '向左换道',
+      'controls.right': '向右换道',
       'hud.aria': '游戏状态',
       'hud.score': '得分 / SCORE',
       'hud.best': '最高纪录',
@@ -96,14 +100,14 @@
       'power.magnet.sub': '前方奖励重排为航迹队列 · {seconds} 秒',
       'power.boost.title': '超频跃迁',
       'power.boost.sub': '航速飙升 · 得分翻倍 · 无敌',
-      'hint.lateral': '横向航行',
-      'hint.vertical': '升降航向',
+      'hint.lateral': '横向换道',
+      'hint.vertical': '纵向换层',
       'hint.fire': '舰炮',
       'hint.pause': '暂停',
-      'hint.touchMove': '左下摇杆控制航向',
+      'hint.touchMove': '四向滑动或十字键切换航道',
       'hint.touchFire': '右下按钮舰炮开火',
       'fire.aria': '舰炮开火',
-      'fire.title': '沿当前航向开火（J / Z / 鼠标左键）',
+      'fire.title': '优先锁定当前航道目标（J / Z / 鼠标左键）',
       'fire.label': '开火',
       'pause.closeAria': '继续游戏',
       'pause.closeTitle': '继续 (Esc)',
@@ -199,18 +203,22 @@
       'controls.title': 'Controls',
       'controls.keyboard': 'Keyboard',
       'controls.touch': 'Touch',
-      'controls.lateral': 'Lateral flight',
-      'controls.vertical': 'Vertical flight',
+      'controls.lateral': 'Change lane',
+      'controls.vertical': 'Change altitude',
       'controls.fire': 'Fire cannons',
       'controls.pause': 'Pause / Resume',
-      'controls.touchStick': 'Left stick',
-      'controls.touchSteer': 'Steer',
+      'controls.touchStick': 'D-pad / Swipe',
+      'controls.touchSteer': 'Switch lane',
       'controls.touchButton': 'Right button',
       'controls.touchFire': 'Fire',
       'controls.noteMouseFire': 'Left click to fire',
       'controls.noteMute': 'Mute',
       'controls.notePause': 'Pause / Resume',
-      'controls.joystickAria': 'Flight joystick',
+      'controls.dpadAria': 'Direction pad',
+      'controls.up': 'Move up',
+      'controls.down': 'Move down',
+      'controls.left': 'Move left',
+      'controls.right': 'Move right',
       'hud.aria': 'Game status',
       'hud.score': 'SCORE',
       'hud.best': 'BEST',
@@ -240,14 +248,14 @@
       'power.magnet.sub': 'Upcoming rewards align to your flight path · {seconds}s',
       'power.boost.title': 'Overdrive Warp',
       'power.boost.sub': 'Speed surge · Double score · Invincible',
-      'hint.lateral': 'Lateral',
-      'hint.vertical': 'Vertical',
+      'hint.lateral': 'Change lane',
+      'hint.vertical': 'Change altitude',
       'hint.fire': 'Cannons',
       'hint.pause': 'Pause',
-      'hint.touchMove': 'Left stick to steer',
+      'hint.touchMove': 'Swipe or use D-pad to switch lanes',
       'hint.touchFire': 'Right button to fire',
       'fire.aria': 'Fire cannons',
-      'fire.title': 'Fire along heading (J / Z / Left click)',
+      'fire.title': 'Lock current lane target first (J / Z / Left click)',
       'fire.label': 'FIRE',
       'pause.closeAria': 'Resume game',
       'pause.closeTitle': 'Resume (Esc)',
@@ -454,10 +462,10 @@
     dom.powerups = byId('powerups');
     dom.toastLayer = byId('toastLayer');
     dom.touchHint = byId('touchHint');
-    dom.joystick = byId('joystick');
-    dom.joystickKnob = byId('joystickKnob');
+    dom.dpad = byId('dpad');
     dom.fireBtn = byId('fireBtn');
     dom.floatLayer = byId('floatLayer');
+    dom.lockReticle = byId('lockReticle');
     dom.forkLayer = byId('forkLayer');
     dom.forkLeft = byId('forkChoiceLeft');
     dom.forkRight = byId('forkChoiceRight');
@@ -524,30 +532,28 @@
 
   var TAU = Math.PI * 2;
   var BASE_Y = Patterns.ROUTE_Y;
-  var PLAYER_RADIUS = 0.52;
-  var BOUND_X = Patterns.CORRIDOR.halfW - 0.35;
-  var BOUND_Y_MIN = BASE_Y - Patterns.CORRIDOR.halfH + 0.35;
-  var BOUND_Y_MAX = BASE_Y + Patterns.CORRIDOR.halfH - 0.35;
+  var PLAYER_RADIUS = Patterns.SHIP_RADIUS;
+  var LANE_X = Patterns.LANE_X;
+  var LANE_Y = Patterns.LANE_Y;
+  var LANE_COLS = Patterns.LANE_COLS;
+  var LANE_ROWS = Patterns.LANE_ROWS;
+  var LANE_SWITCH_LAMBDA_X = 17;
+  var LANE_SWITCH_LAMBDA_Y = 15;
 
-  var MOVE_X_SPEED = 11.5;
-  var MOVE_Y_SPEED = 7.8;
-  var CANNON_RANGE = 46.0;
-  var FIELD_CANNON_REACH = 26.0;
-  var DECOR_CANNON_RANGE = 120.0;
-  var CANNON_COOLDOWN = 0.18;
-  var CANNON_IMPACT_MARGIN = 0.03;
-  var CANNON_FORWARD_CONE = 0.55;
+  var CANNON_RANGE = 58.0;
+  var DECOR_CANNON_RANGE = 90.0;
+  var CANNON_COOLDOWN = 0.14;
+  var CANNON_BLAST_RADIUS = 4.4;
 
-  var FORK_LANE_SPREAD = 4.8;
-  var FORK_PORTAL_AHEAD = 24;
-  var FORK_APPROACH_LEN = 20;
-  var FORK_TURN_HOLD = 20;
-  var FORK_TURN_PEAK = 3.0;
-  var FORK_TURN_END = 132;
-  var FORK_RETIRE_MARGIN = 30;
-  var FORK_BRANCH_DASH_COUNT = 14;
-  var FORK_PORTAL_SCALE = 2.0;
-  var FORK_PREVIEW_SCALE = 1.1;
+  var FORK_APPROACH_COL_X = Patterns.FORK_APPROACH_COL_X;
+  var FORK_BRANCH_X = Patterns.FORK_BRANCH_X;
+  var FORK_PORTAL_RADIUS = Patterns.FORK_PORTAL_RADIUS;
+  var FORK_RETIRE_MARGIN = Patterns.FORK_RETIRE_MARGIN;
+  var FORK_BRANCH_DASH_COUNT = 46;
+  var FORK_BRANCH_MAIN_DASH_COUNT = 32;
+  var FORK_BRANCH_CENTER_DASH_COUNT = 14;
+  var FORK_PREVIEW_SCALE = 1.05;
+  var RIBBON_SEGMENTS = 36;
 
   var START_SPEED = 18.0;
   var MAX_SPEED = 46.0;
@@ -624,6 +630,7 @@
   var dustPositions = null;
   var dustBaseX = null;
   var dustBaseY = null;
+  var routeRibbon = null;
 
   var player = null;
   var menu = { x: 0, y: BASE_Y, dist: 0, time: 0 };
@@ -663,10 +670,10 @@
   var tmpMat4 = null;
   var tmpObj = null;
 
-  var keyState = { left: false, right: false, up: false, down: false, fire: false };
-  var touchInput = { x: 0, y: 0, fire: false };
-  var pointer = { active: false, id: null, startX: 0, startY: 0, type: 'mouse', firing: false };
-  var joystick = { active: false, id: null };
+  var keyState = { fire: false };
+  var touchInput = { fire: false };
+  var pointer = { firing: false };
+  var swipe = { active: false, id: null, anchorX: 0, anchorY: 0 };
 
   /* ------------------------------------------------------------------------
      基础工具
@@ -738,21 +745,36 @@
     return run ? run.distance : menu.dist;
   }
 
+  function approachLaneX(col) {
+    return col === 0 ? -FORK_APPROACH_COL_X : FORK_APPROACH_COL_X;
+  }
+
+  function branchResidualX(turn, s) {
+    if (!turn) return 0;
+    var span = Math.max(0.001, turn.ringS - turn.splitS);
+    var t = clamp((s - turn.splitS) / span, 0, 1);
+    return turn.sign * FORK_APPROACH_COL_X * (1 - smoothstep01(t));
+  }
+
   /**
-   * 岔路选择后的临时航道偏移。
+   * 岔路分支后的航道中心偏移。
    *
-   * 选择瞬间偏移为 0，经过分流门时达到峰值，再平滑回归主航道。
-   * 相机、飞船姿态、引导线和分支内障碍物统一使用该偏移，避免
-   * 岔路切换时出现视角跳变或场景硬切。
+   * 从分叉锁定点开始向所选支路偏移，在圆环处达到最大，穿环后在扩轨段
+   * 内平滑汇回主航道。相机、引导线和支路内容统一使用该偏移。
    */
   function forkTurnOffsetX(s) {
     var turn = world.forkTurn;
     if (!turn) return 0;
-    var u = s - turn.decisionS;
-    if (u <= 0 || u >= turn.duration) return 0;
-    var rampIn = smoothstep01(u / turn.portalAhead);
-    var rampOut = 1 - smoothstep01((u - turn.portalAhead - turn.hold) / turn.fadeLength);
-    return turn.sign * turn.peak * rampIn * rampOut;
+    if (s <= turn.splitS) return 0;
+    if (s <= turn.ringS) {
+      return turn.sign * turn.branchX *
+        smoothstep01((s - turn.splitS) / Math.max(0.001, turn.ringS - turn.splitS));
+    }
+    if (s < turn.expandEndS) {
+      return turn.sign * turn.branchX *
+        (1 - smoothstep01((s - turn.ringS) / Math.max(0.001, turn.expandEndS - turn.ringS)));
+    }
+    return 0;
   }
 
   function viewRouteX(s) {
@@ -766,22 +788,16 @@
 
   function isInForkTurn(s) {
     var turn = world.forkTurn;
-    return !!(turn && s > turn.decisionS - 1 && s < turn.decisionS + turn.duration + 1);
+    return !!(turn && s > turn.splitS - 1 && s < turn.expandEndS + 1);
   }
 
   function isInForkMouth(s) {
     var fork = world.pendingFork;
-    if (fork && s >= fork.decisionS - FORK_APPROACH_LEN && s <= fork.decisionS + FORK_PORTAL_AHEAD) {
+    if (fork && s >= fork.mergeStartS && s < fork.ringS) {
       return true;
     }
-    for (var i = 0; i < world.retiringForks.length; i++) {
-      var retiring = world.retiringForks[i];
-      if (s >= retiring.decisionS - FORK_APPROACH_LEN &&
-          s <= retiring.decisionS + FORK_PORTAL_AHEAD) {
-        return true;
-      }
-    }
-    return false;
+    var turn = world.forkTurn;
+    return !!(turn && s >= turn.mergeStartS && s < turn.ringS);
   }
 
   function curveX(z, p) {
@@ -1632,6 +1648,7 @@
     buildLights();
     buildBackground();
     buildGuideLines();
+    buildRouteRibbon();
     buildDust();
     buildPlayer();
     buildPowerChips();
@@ -1959,6 +1976,300 @@
       }
     }
     guide.arrows.instanceMatrix.needsUpdate = true;
+  }
+
+  /**
+   * 构建当前航道的预期航线色带。
+   *
+   * 色带贴地投射在飞船前方，按前方同航道障碍的距离从青色过渡到
+   * 黄色、红色，并在末端渐隐；不显示幽灵飞船或自动最优路线。
+   */
+  function buildRouteRibbon() {
+    var segs = RIBBON_SEGMENTS;
+    var positions = new Float32Array((segs + 1) * 6);
+    var colors = new Float32Array((segs + 1) * 6);
+    var alphas = new Float32Array((segs + 1) * 2);
+    var indices = [];
+    for (var i = 0; i < segs; i++) {
+      var a = i * 2;
+      var b = a + 1;
+      var c = a + 2;
+      var d = a + 3;
+      indices.push(a, b, c, b, d, c);
+    }
+
+    var geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+    geometry.setAttribute('aAlpha', new THREE.BufferAttribute(alphas, 1));
+    geometry.setIndex(indices);
+    geometry.attributes.position.setUsage(THREE.DynamicDrawUsage);
+    geometry.attributes.aColor.setUsage(THREE.DynamicDrawUsage);
+    geometry.attributes.aAlpha.setUsage(THREE.DynamicDrawUsage);
+
+    var material = new THREE.ShaderMaterial({
+      vertexShader: [
+        'attribute vec3 aColor;',
+        'attribute float aAlpha;',
+        'varying vec3 vColor;',
+        'varying float vAlpha;',
+        'void main() {',
+        '  vColor = aColor;',
+        '  vAlpha = aAlpha;',
+        '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'varying vec3 vColor;',
+        'varying float vAlpha;',
+        'void main() {',
+        '  gl_FragColor = vec4(vColor, vAlpha);',
+        '}'
+      ].join('\n'),
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      toneMapped: false
+    });
+
+    var mesh = new THREE.Mesh(geometry, material);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 4;
+    mesh.visible = false;
+    scene.add(mesh);
+
+    routeRibbon = {
+      mesh: mesh,
+      geometry: geometry,
+      positions: positions,
+      colors: colors,
+      alphas: alphas,
+      material: material,
+      segments: segs
+    };
+  }
+
+  function predictedLanePointAt(s, p) {
+    if (!run) return { x: 0, y: BASE_Y };
+    var fork = world.pendingFork;
+    var turn = world.forkTurn;
+    var targetX = getLaneTargetX();
+    var targetY = getLaneTargetY();
+
+    if (fork && s >= fork.mergeStartS) {
+      var col = clamp(run.laneCol, 0, 2);
+      var originCol = run.laneMode === 'merge' ? run.mergeOriginCol : run.laneCol;
+      var sideSign = -1;
+      var followCenterMerge = false;
+      if (run.laneMode === 'grid') {
+        if (col === 2) col = 1;
+        else if (col === 1) col = fork.centerMergeSide < 0 ? 0 : 1;
+      } else {
+        col = clamp(col, 0, 1);
+      }
+      sideSign = col === 0 ? -1 : 1;
+      followCenterMerge = originCol === 1 &&
+        sideSign === fork.centerMergeSide;
+      var row = clamp(run.laneRow, 0, LANE_ROWS - 1);
+      targetY = BASE_Y + LANE_Y[row];
+      if (s < fork.splitS) {
+        if (s < fork.mergeEndS) {
+          targetX = followCenterMerge
+            ? forkCenterMergeTrackX(fork, s)
+            : forkMainTrackX(sideSign, fork, s);
+        } else {
+          targetX = approachLaneX(col);
+        }
+      } else {
+        targetX = branchResidualX({
+          splitS: fork.splitS,
+          ringS: fork.ringS,
+          sign: sideSign
+        }, s);
+      }
+    } else if (turn && !turn.ringPassed) {
+      if (s < turn.ringS) {
+        targetX = branchResidualX(turn, s);
+      } else {
+        targetX = 0;
+        targetY = BASE_Y;
+      }
+    }
+
+    var blend = smoothstep01((s - (p + 2.4)) / 6.5);
+    return {
+      x: run.x + (targetX - run.x) * blend,
+      y: run.y + (targetY - run.y) * blend
+    };
+  }
+
+  function updateExpectedRibbon() {
+    if (!routeRibbon) return;
+    if (mode !== 'playing' || !run) {
+      routeRibbon.mesh.visible = false;
+      return;
+    }
+
+    var p = run.distance;
+    var s0 = p + 2.8;
+    var length = clamp(run.speed * 1.12, 28, 58);
+    var s1 = p + length;
+    var N = routeRibbon.segments;
+    var pX = viewRouteX(p);
+    var pY = Patterns.routeY(p);
+    var warnings = [];
+
+    for (var r = 0; r < world.records.length; r++) {
+      var hazards = world.records[r].hazards;
+      for (var i = 0; i < hazards.length; i++) {
+        var hazard = hazards[i];
+        if (hazard.dead) continue;
+        var ahead = hazard.s - p;
+        if (ahead < 0 || ahead > length + 4) continue;
+        var predicted = predictedLanePointAt(hazard.s, p);
+        var dx = hazard.x - predicted.x;
+        var dy = hazard.y - predicted.y;
+        var limit = hazard.radius + PLAYER_RADIUS + 0.12;
+        if (dx * dx + dy * dy <= limit * limit) {
+          warnings.push({ s: hazard.s, radius: hazard.radius });
+        }
+      }
+    }
+
+    var centers = [];
+    for (var k = 0; k <= N; k++) {
+      var ratio = k / N;
+      var s = s0 + (s1 - s0) * ratio;
+      var lane = predictedLanePointAt(s, p);
+      centers.push({
+        s: s,
+        ratio: ratio,
+        x: lane.x + viewRouteX(s) - pX,
+        y: lane.y + Patterns.routeY(s) - pY,
+        z: p - s
+      });
+    }
+
+    var bank = player && player.modelGroup ? player.modelGroup.rotation.z : 0;
+    var cosBank = Math.cos(-bank);
+    var sinBank = Math.sin(-bank);
+    var fallbackRightX = 1;
+    var fallbackRightY = 0;
+    var fallbackRightZ = 0;
+    if (camera) {
+      tmpV3.set(1, 0, 0).applyQuaternion(camera.quaternion);
+      fallbackRightX = tmpV3.x;
+      fallbackRightY = tmpV3.y;
+      fallbackRightZ = tmpV3.z;
+    }
+
+    for (var m = 0; m <= N; m++) {
+      var c = centers[m];
+      var prev = centers[Math.max(0, m - 1)];
+      var next = centers[Math.min(N, m + 1)];
+      var rawTx = next.x - prev.x;
+      var rawTy = next.y - prev.y;
+      var rawTz = next.z - prev.z;
+      var tangentLen = Math.sqrt(rawTx * rawTx + rawTy * rawTy + rawTz * rawTz);
+      var tx = 0;
+      var ty = 0;
+      var tz = -1;
+      if (tangentLen > 0.0001) {
+        tx = rawTx / tangentLen;
+        ty = rawTy / tangentLen;
+        tz = rawTz / tangentLen;
+      }
+      var vx = camera.position.x - c.x;
+      var vy = camera.position.y - c.y;
+      var vz = camera.position.z - c.z;
+      var sx = ty * vz - tz * vy;
+      var sy = tz * vx - tx * vz;
+      var sz = tx * vy - ty * vx;
+      var sl = Math.sqrt(sx * sx + sy * sy + sz * sz);
+      if (sl < 0.0001) {
+        sx = fallbackRightX;
+        sy = fallbackRightY;
+        sz = fallbackRightZ;
+        sl = 1;
+      }
+      sx /= sl;
+      sy /= sl;
+      sz /= sl;
+
+      // 将横向向量绕局部切线旋转飞船滚转角，使航线色带与机身姿态同步。
+      var crossX = ty * sz - tz * sy;
+      var crossY = tz * sx - tx * sz;
+      var crossZ = tx * sy - ty * sx;
+      var tangentDot = tx * sx + ty * sy + tz * sz;
+      var rotatedX = sx * cosBank + crossX * sinBank +
+        tx * tangentDot * (1 - cosBank);
+      var rotatedY = sy * cosBank + crossY * sinBank +
+        ty * tangentDot * (1 - cosBank);
+      var rotatedZ = sz * cosBank + crossZ * sinBank +
+        tz * tangentDot * (1 - cosBank);
+      sx = rotatedX;
+      sy = rotatedY;
+      sz = rotatedZ;
+      if (m === Math.floor(N / 2)) {
+        routeRibbon.midSideX = sx;
+        routeRibbon.midSideY = sy;
+        routeRibbon.midSideZ = sz;
+      }
+
+      var danger = 0;
+      for (var w = 0; w < warnings.length; w++) {
+        var d = warnings[w].s - c.s;
+        if (d < 0) {
+          if (d > -(warnings[w].radius + 1.2)) danger = Math.max(danger, 1);
+        } else {
+          var prox = clamp(1 - d / 20, 0, 1);
+          if (prox > danger) danger = prox;
+        }
+      }
+
+      var cr;
+      var cg;
+      var cb;
+      if (danger <= 0.5) {
+        var mix = danger / 0.5;
+        cr = 0.22 + (1.0 - 0.22) * mix;
+        cg = 0.86 + (0.72 - 0.86) * mix;
+        cb = 1.0 + (0.2 - 1.0) * mix;
+      } else {
+        var mix2 = (danger - 0.5) / 0.5;
+        cr = 1.0 + (1.0 - 1.0) * mix2;
+        cg = 0.72 + (0.2 - 0.72) * mix2;
+        cb = 0.2 + (0.28 - 0.2) * mix2;
+      }
+
+      var headFade = smoothstep01(c.ratio / 0.12);
+      var fadeStart = 0.64;
+      var tailFade = 1 - smoothstep01((c.ratio - fadeStart) / (1 - fadeStart));
+      var fade = Math.min(headFade, tailFade);
+      var alpha = 0.94 * fade;
+      var width = 0.30;
+      var base = m * 6;
+      routeRibbon.positions[base] = c.x - sx * width;
+      routeRibbon.positions[base + 1] = c.y - sy * width;
+      routeRibbon.positions[base + 2] = c.z - sz * width;
+      routeRibbon.positions[base + 3] = c.x + sx * width;
+      routeRibbon.positions[base + 4] = c.y + sy * width;
+      routeRibbon.positions[base + 5] = c.z + sz * width;
+      routeRibbon.colors[base] = cr;
+      routeRibbon.colors[base + 1] = cg;
+      routeRibbon.colors[base + 2] = cb;
+      routeRibbon.colors[base + 3] = cr;
+      routeRibbon.colors[base + 4] = cg;
+      routeRibbon.colors[base + 5] = cb;
+      routeRibbon.alphas[m * 2] = alpha;
+      routeRibbon.alphas[m * 2 + 1] = alpha;
+    }
+
+    routeRibbon.geometry.attributes.position.needsUpdate = true;
+    routeRibbon.geometry.attributes.aColor.needsUpdate = true;
+    routeRibbon.geometry.attributes.aAlpha.needsUpdate = true;
+    routeRibbon.mesh.visible = true;
   }
 
   function buildDust() {
@@ -3173,7 +3484,7 @@
       depthWrite: false
     });
     var ring = makeMesh(geo.gateMain, ringMat);
-    ring.scale.setScalar(FORK_PORTAL_SCALE);
+    ring.scale.setScalar(FORK_PORTAL_RADIUS);
     portal.add(ring);
 
     var innerMat = glowMat(accent, {
@@ -3183,11 +3494,11 @@
       depthWrite: false
     });
     var inner = makeMesh(geo.gateThin, innerMat);
-    inner.scale.setScalar(FORK_PORTAL_SCALE + 0.04);
+    inner.scale.setScalar(FORK_PORTAL_RADIUS + 0.04);
     portal.add(inner);
 
     var arc = makeMesh(geo.gateArc, ringMat);
-    arc.scale.setScalar(FORK_PORTAL_SCALE);
+    arc.scale.setScalar(FORK_PORTAL_RADIUS);
     arc.rotation.z = side > 0 ? 0.4 : 2.45;
     portal.add(arc);
 
@@ -3202,7 +3513,7 @@
       fog: false
     });
     var halo = new THREE.Sprite(haloMat);
-    halo.scale.set(FORK_PORTAL_SCALE * 3.1, FORK_PORTAL_SCALE * 3.1, 1);
+    halo.scale.set(FORK_PORTAL_RADIUS * 2.8, FORK_PORTAL_RADIUS * 2.8, 1);
     portal.add(halo);
 
     disposeList.push(ringMat, innerMat, haloMat);
@@ -3240,12 +3551,12 @@
       depthWrite: false,
       side: THREE.DoubleSide
     });
-    var arrowTs = [0.36, 0.65, 0.9];
+    var arrowTs = [0.14, 0.54, 0.84];
     var arrows = [];
     for (var ai = 0; ai < arrowTs.length; ai++) {
       var arrow = makeMesh(geo.guideArrow, arrowMat);
       arrow.rotation.order = 'YXZ';
-      arrow.scale.setScalar(0.92);
+      arrow.scale.setScalar(1.05);
       group.add(arrow);
       arrows.push(arrow);
     }
@@ -3472,43 +3783,107 @@
     dom.forkLayer.classList.remove('is-hidden');
   }
 
-  function updateForkBranchVisual(visual, fork, p, pX, pY, portalS, startS, span) {
+  /**
+   * 计算左右分支主轨道的横向位置。
+   *
+   * 并轨段把 3×3 外列平滑收束到 2×3 列，接近段保持平行，分叉段再拉开到
+   * 圆环位置。返回值以主航道中心为基准，供引导线、圆环和相机统一使用。
+   */
+  function forkMainTrackX(side, fork, s) {
+    var outerX = side * Math.abs(LANE_X[0]);
+    var approachX = side * FORK_APPROACH_COL_X;
+    if (s <= fork.mergeStartS) return outerX;
+    if (s < fork.mergeEndS) {
+      var mergeT = smoothstep01(
+        (s - fork.mergeStartS) / Math.max(0.001, fork.mergeEndS - fork.mergeStartS)
+      );
+      return outerX + (approachX - outerX) * mergeT;
+    }
+    if (s <= fork.splitS) return approachX;
+    var splitT = smoothstep01(
+      (s - fork.splitS) / Math.max(0.001, fork.ringS - fork.splitS)
+    );
+    return approachX + (side * FORK_BRANCH_X - approachX) * splitT;
+  }
+
+  function forkCenterMergeTrackX(fork, s) {
+    var mergeT = smoothstep01(
+      (s - fork.mergeStartS) / Math.max(0.001, fork.mergeEndS - fork.mergeStartS)
+    );
+    return fork.centerMergeSide * FORK_APPROACH_COL_X * mergeT;
+  }
+
+  function forkTrackSlopeX(side, fork, s, centerTrack) {
+    var eps = 0.5;
+    var before = centerTrack
+      ? forkCenterMergeTrackX(fork, s - eps)
+      : forkMainTrackX(side, fork, s - eps);
+    var after = centerTrack
+      ? forkCenterMergeTrackX(fork, s + eps)
+      : forkMainTrackX(side, fork, s + eps);
+    return (after - before) / (eps * 2);
+  }
+
+  function updateForkBranchVisual(visual, fork, p, pX, pY) {
     if (!fork.preview) return;
     var dummy = fork.preview.dummy;
     var side = visual.side;
-    var count = FORK_BRANCH_DASH_COUNT;
+    var mainCount = FORK_BRANCH_MAIN_DASH_COUNT;
+    var centerCount = FORK_BRANCH_CENTER_DASH_COUNT;
+    var dashStart = fork.mergeStartS + 0.6;
+    var dashEnd = fork.ringS - 1.2;
 
-    for (var i = 0; i < count; i++) {
-      var t = i / Math.max(1, count - 1);
-      var smooth = smoothstep01(t);
-      var s = startS + t * span;
-      var spread = side * FORK_LANE_SPREAD * smooth;
-      var spreadSlope = side * FORK_LANE_SPREAD * (6 * t * (1 - t)) / span;
-      var slope = Patterns.routeXPrime(s) + spreadSlope;
-      var dashScale = 0.72 + smooth * 0.58;
+    for (var i = 0; i < mainCount; i++) {
+      var t = i / Math.max(1, mainCount - 1);
+      var s = dashStart + (dashEnd - dashStart) * t;
+      var laneOffset = forkMainTrackX(side, fork, s);
+      var slope = Patterns.routeXPrime(s) + forkTrackSlopeX(side, fork, s, false);
+      var dashScale = 0.86 + 0.35 * Math.sin(t * Math.PI);
       dummy.position.set(
-        spread + Patterns.routeX(s) - pX,
-        BASE_Y + Patterns.routeY(s) - pY - 0.28,
+        laneOffset + Patterns.routeX(s) - pX,
+        BASE_Y + Patterns.routeY(s) - pY - 0.22,
         p - s
       );
       dummy.rotation.set(pathPitchAt(s), -Math.atan(slope), 0);
-      dummy.scale.set(dashScale * 1.7, dashScale * 1.25, dashScale);
+      dummy.scale.set(dashScale * 1.55, dashScale * 1.15, dashScale);
       dummy.updateMatrix();
       visual.branch.dashes.setMatrixAt(i, dummy.matrix);
+    }
+
+    for (var c = 0; c < centerCount; c++) {
+      var centerIndex = mainCount + c;
+      if (side !== fork.centerMergeSide) {
+        visual.branch.dashes.setMatrixAt(centerIndex, HIDDEN_MATRIX);
+        continue;
+      }
+      var centerT = (c + 0.5) / Math.max(1, centerCount);
+      var centerS = fork.mergeStartS +
+        (fork.mergeEndS - fork.mergeStartS) * centerT;
+      var centerOffset = forkCenterMergeTrackX(fork, centerS);
+      var centerSlope = Patterns.routeXPrime(centerS) +
+        forkTrackSlopeX(side, fork, centerS, true);
+      var centerScale = 0.82 + 0.22 * Math.sin(centerT * Math.PI);
+      dummy.position.set(
+        centerOffset + Patterns.routeX(centerS) - pX,
+        BASE_Y + Patterns.routeY(centerS) - pY - 0.22,
+        p - centerS
+      );
+      dummy.rotation.set(pathPitchAt(centerS), -Math.atan(centerSlope), 0);
+      dummy.scale.set(centerScale * 1.35, centerScale * 1.0, centerScale);
+      dummy.updateMatrix();
+      visual.branch.dashes.setMatrixAt(centerIndex, dummy.matrix);
     }
     visual.branch.dashes.instanceMatrix.needsUpdate = true;
 
     for (var a = 0; a < visual.branch.arrows.length; a++) {
       var tArrow = visual.branch.arrowTs[a];
-      var arrowSmooth = smoothstep01(tArrow);
-      var arrowS = startS + tArrow * span;
-      var arrowSpread = side * FORK_LANE_SPREAD * arrowSmooth;
-      var arrowSpreadSlope = side * FORK_LANE_SPREAD * (6 * tArrow * (1 - tArrow)) / span;
-      var arrowSlope = Patterns.routeXPrime(arrowS) + arrowSpreadSlope;
+      var arrowS = fork.mergeEndS + (fork.ringS - fork.mergeEndS) * tArrow;
+      var arrowLane = forkMainTrackX(side, fork, arrowS);
+      var arrowSlope = Patterns.routeXPrime(arrowS) + forkTrackSlopeX(side, fork, arrowS, false);
       var arrow = visual.branch.arrows[a];
       arrow.position.set(
-        arrowSpread + Patterns.routeX(arrowS) - pX,
-        BASE_Y + Patterns.routeY(arrowS) - pY - 0.26,
+        arrowLane + Patterns.routeX(arrowS) - pX,
+        BASE_Y + Patterns.routeY(arrowS) - pY - 0.2,
         p - arrowS
       );
       arrow.rotation.set(pathPitchAt(arrowS), -Math.atan(arrowSlope), 0);
@@ -3524,13 +3899,12 @@
   function updateForkPreview(fork, p, pX, pY, dt) {
     if (!fork || !fork.preview) return;
     var preview = fork.preview;
-    var portalS = fork.decisionS + FORK_PORTAL_AHEAD;
-    var startS = fork.decisionS - FORK_APPROACH_LEN;
-    var span = FORK_APPROACH_LEN + FORK_PORTAL_AHEAD;
-    var decisionZ = p - fork.decisionS;
+    var portalS = fork.ringS;
+    var mergeDelta = p - fork.mergeStartS;
+    var totalZ = fork.ringS - fork.mergeStartS;
     var visible = mode === 'playing' &&
-      decisionZ >= -(LOOKAHEAD + 190) &&
-      decisionZ <= FORK_PORTAL_AHEAD + FORK_RETIRE_MARGIN + 4;
+      fork.ringS - p <= LOOKAHEAD + 220 &&
+      mergeDelta <= totalZ + FORK_RETIRE_MARGIN + 6;
     preview.group.visible = visible;
     if (!visible) {
       if (!preview.resolvedSide) hideForkOverlay();
@@ -3546,10 +3920,12 @@
     if (resolved !== 0) preview.resolveAge += dt;
     var fade = 1 - smoothstep01(preview.resolveAge / 0.42);
     var modelScale = FORK_PREVIEW_SCALE * (1 - smoothstep01(preview.resolveAge / 0.36));
+    var modelOffsetY = FORK_PORTAL_RADIUS + 1.15;
+    var labelOffsetY = FORK_PORTAL_RADIUS + 4.0;
 
     for (var i = 0; i < preview.sides.length; i++) {
       var visual = preview.sides[i];
-      var portalX = visual.side * FORK_LANE_SPREAD + portalOX - pX;
+      var portalX = visual.side * FORK_BRANCH_X + portalOX - pX;
       var portalY = BASE_Y + portalOY - pY;
       visual.portal.position.set(portalX, portalY, baseZ);
       visual.portal.rotation.set(portalPitch, portalYaw, 0);
@@ -3562,11 +3938,11 @@
         setForkMaterialsOpacity(visual.portalMaterials, sideFade);
       }
 
-      visual.model.position.set(portalX, portalY + 3.9, baseZ - 0.4);
+      visual.model.position.set(portalX, portalY + modelOffsetY, baseZ - 0.35);
       visual.model.rotation.y += dt * visual.spin;
       visual.model.scale.setScalar(Math.max(0.001, modelScale));
       visual.model.visible = modelScale > 0.015;
-      visual.labelPoint.set(portalX, portalY + 6.7, baseZ - 0.4);
+      visual.labelPoint.set(portalX, portalY + labelOffsetY, baseZ - 0.35);
 
       var branchFade = (resolved === 0 || resolved === visual.side) ? 1 : fade;
       if (branchFade <= 0.01) {
@@ -3574,19 +3950,24 @@
       } else {
         visual.branch.group.visible = true;
         setForkMaterialsOpacity(visual.branch.materials, branchFade);
-        updateForkBranchVisual(visual, fork, p, pX, pY, portalS, startS, span);
+        updateForkBranchVisual(visual, fork, p, pX, pY);
       }
     }
 
-    if (resolved === 0) updateForkLabels(fork, portalS - p <= 300);
+    if (resolved === 0) updateForkLabels(fork, fork.ringS - p <= 340);
     else hideForkOverlay();
   }
 
   function resolvePendingFork(p) {
     var fork = world.pendingFork;
-    if (!fork || p < fork.decisionS) return false;
+    if (!fork || p < fork.splitS) return false;
 
-    var side = run && run.x < 0 ? 'left' : 'right';
+    var side;
+    if (run && (run.laneMode === 'merge' || run.laneMode === 'approach')) {
+      side = run.laneCol === 0 ? 'left' : 'right';
+    } else {
+      side = run && run.x < 0 ? 'left' : 'right';
+    }
     var sideSign = side === 'left' ? -1 : 1;
     var plan = side === 'left' ? fork.left : fork.right;
     if (run) {
@@ -3601,31 +3982,44 @@
     }
 
     world.forkTurn = {
-      decisionS: fork.decisionS,
+      mergeStartS: fork.mergeStartS,
+      mergeEndS: fork.mergeEndS,
+      splitS: fork.splitS,
+      ringS: fork.ringS,
+      expandEndS: fork.expandEndS,
+      centerMergeSide: fork.centerMergeSide,
       sign: sideSign,
-      peak: FORK_TURN_PEAK,
-      portalAhead: FORK_PORTAL_AHEAD,
-      hold: FORK_TURN_HOLD,
-      duration: FORK_TURN_END,
-      fadeLength: Math.max(1, FORK_TURN_END - FORK_PORTAL_AHEAD - FORK_TURN_HOLD)
+      branchX: FORK_BRANCH_X,
+      ringPassed: false
     };
 
     if (fork.preview) {
       fork.preview.resolvedSide = sideSign;
       fork.preview.resolveAge = 0;
-      fork.retireS = fork.decisionS + FORK_PORTAL_AHEAD + FORK_RETIRE_MARGIN;
+      fork.retireS = fork.ringS + FORK_RETIRE_MARGIN;
       world.retiringForks.push(fork);
     } else {
       disposeForkPreview(fork);
     }
     world.pendingFork = null;
     hideForkOverlay();
+    if (run) {
+      run.laneMode = 'branch';
+      run.laneCol = 0;
+    }
 
     var record = createSectorRecord(plan);
     record.forkChoice = side;
-    record.announceS = fork.decisionS + FORK_PORTAL_AHEAD;
+    record.announceS = fork.ringS;
     record.intro = 0;
     record.introDuration = 0.9;
+    record.introStartS = fork.ringS;
+    for (var iv = 0; iv < record.visuals.length; iv++) {
+      var introVisual = record.visuals[iv];
+      if (introVisual.kind === 'star' || introVisual.kind === 'planet') {
+        introVisual.obj.scale.setScalar(0.001);
+      }
+    }
     world.records.push(record);
     syncSectors(p, true);
     return true;
@@ -3706,12 +4100,14 @@
       }
 
       if (record.intro !== undefined && record.intro < record.introDuration) {
-        record.intro += dt;
-        var introScale = smoothstep01(record.intro / record.introDuration);
-        for (var iv = 0; iv < record.visuals.length; iv++) {
-          var introVisual = record.visuals[iv];
-          if (introVisual.kind === 'star' || introVisual.kind === 'planet') {
-            introVisual.obj.scale.setScalar(introScale);
+        if (record.introStartS === undefined || p >= record.introStartS) {
+          record.intro += dt;
+          var introScale = Math.max(0.001, smoothstep01(record.intro / record.introDuration));
+          for (var iv = 0; iv < record.visuals.length; iv++) {
+            var introVisual = record.visuals[iv];
+            if (introVisual.kind === 'star' || introVisual.kind === 'planet') {
+              introVisual.obj.scale.setScalar(introScale);
+            }
           }
         }
       }
@@ -3933,7 +4329,7 @@
       }
     }
 
-    if (world.forkTurn && p > world.forkTurn.decisionS + world.forkTurn.duration + 120) {
+    if (world.forkTurn && p > world.forkTurn.expandEndS + 120) {
       world.forkTurn = null;
     }
   }
@@ -4001,48 +4397,160 @@
     };
   }
 
+  function hazardWorldPosition(hazard, p, pX, pY) {
+    if (hazard.decor) return decorRockWorldPosition(hazard, p);
+    if (pX === undefined) pX = viewRouteX(p);
+    if (pY === undefined) pY = Patterns.routeY(p);
+    var routeOX = hazard.ox !== undefined ? hazard.ox : viewRouteX(hazard.s);
+    var routeOY = hazard.oy !== undefined ? hazard.oy : Patterns.routeY(hazard.s);
+    return {
+      x: hazard.x + routeOX - pX,
+      y: hazard.y + routeOY - pY,
+      z: p - hazard.s
+    };
+  }
+
   /* ------------------------------------------------------------------------
      玩家物理与菜单展示
      ------------------------------------------------------------------------ */
 
-  function getInputX() {
-    var value = (keyState.right ? 1 : 0) - (keyState.left ? 1 : 0) + touchInput.x;
-    return clamp(value, -1, 1);
+  function getLaneTargetX() {
+    if (!run) return 0;
+    if (run.laneMode === 'merge' && world.pendingFork) {
+      var fork = world.pendingFork;
+      var sideSign = run.laneCol === 0 ? -1 : 1;
+      var followCenterMerge = run.mergeOriginCol === 1 &&
+        sideSign === fork.centerMergeSide;
+      return followCenterMerge
+        ? forkCenterMergeTrackX(fork, run.distance)
+        : forkMainTrackX(sideSign, fork, run.distance);
+    }
+    if (run.laneMode === 'approach') {
+      return approachLaneX(clamp(run.laneCol, 0, 1));
+    }
+    if (run.laneMode === 'branch') {
+      if (!world.forkTurn) return 0;
+      return branchResidualX(world.forkTurn, run.distance);
+    }
+    return LANE_X[clamp(run.laneCol, 0, LANE_COLS - 1)];
   }
 
-  function getInputY() {
-    var value = (keyState.up ? 1 : 0) - (keyState.down ? 1 : 0) + touchInput.y;
-    return clamp(value, -1, 1);
+  function getLaneTargetY() {
+    var row = clamp(run ? run.laneRow : 1, 0, LANE_ROWS - 1);
+    return BASE_Y + LANE_Y[row];
+  }
+
+  /**
+   * 根据当前航程更新九宫格 / 并轨 / 2×3 / 支路 / 扩轨状态。
+   *
+   * 先由 3×3 通过并轨段收束为 2×3，中列玩家沿并轨方向平滑归入对应列；
+   * 2×3 阶段仍可左右切换，分叉点后锁定支路且只能上下移动；穿过圆环后
+   * 回到中央格并恢复完整的 3×3 航道。
+   */
+  function updateLanePhase(p) {
+    if (!run) return;
+    var fork = world.pendingFork;
+    var turn = world.forkTurn;
+
+    if (fork && p < fork.splitS) {
+      if (p >= fork.mergeStartS) {
+        if (!fork.mergeEntered) {
+          fork.mergeEntered = true;
+          run.mergeOriginCol = run.laneCol;
+          if (run.laneCol === 1) {
+            run.laneCol = fork.centerMergeSide < 0 ? 0 : 1;
+          } else if (run.laneCol === 2) {
+            run.laneCol = 1;
+          }
+          run.laneRow = clamp(run.laneRow, 0, LANE_ROWS - 1);
+        }
+        run.laneCol = clamp(run.laneCol, 0, 1);
+        run.laneMode = p < fork.mergeEndS ? 'merge' : 'approach';
+      } else {
+        run.laneMode = 'grid';
+      }
+      return;
+    }
+
+    if (turn) {
+      if (!turn.ringPassed) {
+        if (p < turn.ringS) {
+          run.laneMode = 'branch';
+          run.laneCol = 0;
+          return;
+        }
+        turn.ringPassed = true;
+        run.laneMode = 'grid';
+        run.laneCol = 1;
+        run.laneRow = 1;
+        return;
+      }
+      run.laneMode = 'grid';
+      return;
+    }
+
+    run.laneMode = 'grid';
+  }
+
+  function moveLane(dx, dy) {
+    if (mode !== 'playing' || !run) return false;
+    updateLanePhase(run.distance);
+    var moved = false;
+
+    if (dx && run.laneMode !== 'branch') {
+      var twoColumn = run.laneMode === 'merge' || run.laneMode === 'approach';
+      var maxCol = twoColumn ? 1 : LANE_COLS - 1;
+      var nextCol = clamp(run.laneCol + dx, 0, maxCol);
+      if (nextCol !== run.laneCol) {
+        run.laneCol = nextCol;
+        moved = true;
+      }
+    }
+
+    if (dy) {
+      var nextRow = clamp(run.laneRow + dy, 0, LANE_ROWS - 1);
+      if (nextRow !== run.laneRow) {
+        run.laneRow = nextRow;
+        moved = true;
+      }
+    }
+
+    if (moved) markHintUsed();
+    return moved;
   }
 
   function updatePlayer(dt, time) {
-    var targetVx = getInputX() * MOVE_X_SPEED;
-    var targetVy = getInputY() * MOVE_Y_SPEED;
+    var targetX = getLaneTargetX();
+    var targetY = getLaneTargetY();
+    var prevX = run.x;
+    var prevY = run.y;
 
-    run.vx = damp(run.vx, targetVx, targetVx !== 0 ? 11 : 7.5, dt);
-    run.vy = damp(run.vy, targetVy, targetVy !== 0 ? 11 : 7.5, dt);
-    run.x = clamp(run.x + run.vx * dt, -BOUND_X, BOUND_X);
-    run.y = clamp(run.y + run.vy * dt, BOUND_Y_MIN, BOUND_Y_MAX);
+    run.x = damp(run.x, targetX, LANE_SWITCH_LAMBDA_X, dt);
+    run.y = damp(run.y, targetY, LANE_SWITCH_LAMBDA_Y, dt);
+    if (Math.abs(targetX - run.x) < 0.001) run.x = targetX;
+    if (Math.abs(targetY - run.y) < 0.001) run.y = targetY;
+    run.vx = (run.x - prevX) / Math.max(dt, 0.0001);
+    run.vy = (run.y - prevY) / Math.max(dt, 0.0001);
 
-    if (run.x <= -BOUND_X || run.x >= BOUND_X) run.vx *= 0.2;
-    if (run.y <= BOUND_Y_MIN || run.y >= BOUND_Y_MAX) run.vy *= 0.2;
     if (run.fireCooldown > 0) run.fireCooldown = Math.max(0, run.fireCooldown - dt);
 
     var p = run.distance;
+    var errX = targetX - run.x;
+    var errY = targetY - run.y;
     var pathYaw = pathYawAt(p);
     var pathPitch = pathPitchAt(p);
-    var pathBank = clamp(-viewRouteXPrime(p) * 0.42, -0.32, 0.32);
+    var pathBank = clamp(-viewRouteXPrime(p) * 0.36, -0.28, 0.28);
     var ship = player.ship;
 
     player.root.position.set(run.x, 0, 0);
     ship.position.set(0, run.y + Math.sin(time * 2.1) * 0.025, 0.15);
 
-    var targetYaw = pathYaw + clamp(-run.vx * 0.024, -0.24, 0.24);
-    var targetPitch = pathPitch + clamp(run.vy * 0.03, -0.22, 0.22) + 0.02;
-    var targetBank = pathBank + clamp(-run.vx * 0.055, -0.42, 0.42);
-    ship.rotation.y = damp(ship.rotation.y, targetYaw, 10, dt);
-    ship.rotation.x = damp(ship.rotation.x, targetPitch, 10, dt);
-    player.modelGroup.rotation.z = damp(player.modelGroup.rotation.z, targetBank, 8, dt);
+    var targetYaw = pathYaw + clamp(-errX * 0.055, -0.2, 0.2);
+    var targetPitch = pathPitch + clamp(errY * 0.045, -0.2, 0.2) + 0.02;
+    var targetBank = pathBank + clamp(-errX * 0.105, -0.36, 0.36);
+    ship.rotation.y = damp(ship.rotation.y, targetYaw, 12, dt);
+    ship.rotation.x = damp(ship.rotation.x, targetPitch, 12, dt);
+    player.modelGroup.rotation.z = damp(player.modelGroup.rotation.z, targetBank, 10, dt);
 
     var boosting = run.boostTime > 0;
     setFlameColor(boosting);
@@ -4149,22 +4657,19 @@
     }, 130);
 
     var p = run.distance;
-    var target = findCannonTarget(p);
+    var lock = findCannonLock(p);
+    var target = lock.target;
+    run.lockTarget = target || null;
+    run.lockLayer = lock.layer || 0;
     var targetX;
     var targetY;
     var targetZ;
 
     if (target) {
-      if (target.decor) {
-        var decorTarget = decorRockWorldPosition(target, p);
-        targetX = decorTarget.x;
-        targetY = decorTarget.y;
-        targetZ = decorTarget.z;
-      } else {
-        targetX = target.x + target.ox - viewRouteX(p);
-        targetY = target.y + Patterns.routeY(target.s) - Patterns.routeY(p);
-        targetZ = p - target.s;
-      }
+      var targetPos = hazardWorldPosition(target, p);
+      targetX = targetPos.x;
+      targetY = targetPos.y;
+      targetZ = targetPos.z;
     } else {
       var reach = p + CANNON_RANGE;
       targetX = run.x + viewRouteX(reach) - viewRouteX(p);
@@ -4179,182 +4684,323 @@
     shake = Math.max(shake, target ? 0.06 : 0.025);
 
     if (!target) return;
+    destroyHazard(target, 'cannon');
+    destroyHazardsInBlast(targetX, targetY, targetZ, target, p);
+    spawnShockwave(
+      targetX,
+      targetY,
+      targetZ,
+      0x8ff3ff,
+      CANNON_BLAST_RADIUS * 0.68
+    );
+    spawnBurst(targetX, targetY, targetZ, 0x8ff3ff, 18, 9.2, 0.24, -1.2, 0.5);
+    shake = Math.max(shake, 0.11);
+    updateLockTarget(p);
+  }
 
-    if (target.kind === 'plasma') {
-      var wp = worldPositionOf(target.x, target.y, target.s);
-      target.hitFlash = 1;
-      spawnBurst(wp.x, wp.y, wp.z, 0xffe6b0, 9, 6.5, 0.15, 0, 0.34);
-      spawnBurst(wp.x, wp.y, wp.z, 0xff8f4a, 7, 5, 0.18, 0, 0.4);
-      spawnShockwave(wp.x, wp.y, wp.z, 0xffe6b0, 1.7);
-      sound.armorPing();
-      if (run.time - (run.lastImmuneHint || -10) > 0.9) {
-        run.lastImmuneHint = run.time;
-        spawnFloatingScore(wp.x, wp.y + 1.1, wp.z, t('toast.plasmaImmune'), '#ffb784');
+  function destroyHazardsInBlast(centerX, centerY, centerZ, primary, p) {
+    var pX = viewRouteX(p);
+    var pY = Patterns.routeY(p);
+    var r;
+    var i;
+
+    for (r = 0; r < world.records.length; r++) {
+      var hazards = world.records[r].hazards;
+      for (i = 0; i < hazards.length; i++) {
+        var hazard = hazards[i];
+        if (hazard.dead || hazard === primary || hazard.kind === 'plasma') continue;
+        var wp = hazardWorldPosition(hazard, p, pX, pY);
+        var dx = wp.x - centerX;
+        var dy = wp.y - centerY;
+        var dz = wp.z - centerZ;
+        var reach = CANNON_BLAST_RADIUS + hazard.radius * 0.35;
+        if (dx * dx + dy * dy + dz * dz <= reach * reach) {
+          destroyHazard(hazard, 'cannon', { secondary: true });
+        }
       }
-      return;
     }
 
-    destroyHazard(target, 'cannon');
+    for (r = 0; r < world.records.length; r++) {
+      var decorRocks = world.records[r].decorRocks;
+      for (i = 0; i < decorRocks.length; i++) {
+        var decor = decorRocks[i];
+        if (decor.dead || decor === primary) continue;
+        var decorPos = decorRockWorldPosition(decor, p);
+        var ddx = decorPos.x - centerX;
+        var ddy = decorPos.y - centerY;
+        var ddz = decorPos.z - centerZ;
+        var decorReach = CANNON_BLAST_RADIUS + (decor.radius || 0.5) * 0.35;
+        if (ddx * ddx + ddy * ddy + ddz * ddz <= decorReach * decorReach) {
+          destroyHazard(decor, 'cannon', { secondary: true });
+        }
+      }
+    }
+  }
+
+  function getActiveLaneCells() {
+    var cells = [];
+    var curCol = 0;
+    if (!run) {
+      return { cells: cells, col: 0, row: 1, x: 0, y: BASE_Y };
+    }
+    if (run.laneMode === 'merge' || run.laneMode === 'approach') {
+      curCol = clamp(run.laneCol, 0, 1);
+      for (var r = 0; r < LANE_ROWS; r++) {
+        for (var c = 0; c < 2; c++) {
+          cells.push({
+            col: c,
+            row: r,
+            x: approachLaneX(c),
+            y: BASE_Y + LANE_Y[r]
+          });
+        }
+      }
+    } else if (run.laneMode === 'branch') {
+      curCol = 0;
+      for (var r2 = 0; r2 < LANE_ROWS; r2++) {
+        cells.push({ col: 0, row: r2, x: 0, y: BASE_Y + LANE_Y[r2] });
+      }
+    } else {
+      curCol = run.laneCol;
+      for (var r3 = 0; r3 < LANE_ROWS; r3++) {
+        for (var c2 = 0; c2 < LANE_COLS; c2++) {
+          cells.push({ col: c2, row: r3, x: LANE_X[c2], y: BASE_Y + LANE_Y[r3] });
+        }
+      }
+    }
+    var row = clamp(run.laneRow, 0, LANE_ROWS - 1);
+    return {
+      cells: cells,
+      col: curCol,
+      row: row,
+      x: getLaneTargetX(),
+      y: BASE_Y + LANE_Y[row]
+    };
+  }
+
+  function lanePriorityForTarget(x, y, radius, grid) {
+    var touch = radius + PLAYER_RADIUS + 0.08;
+    var occupiedLayer = 999;
+    var occupiedLateral = Infinity;
+    var nearestLayer = 999;
+    var nearestLateral = Infinity;
+
+    for (var i = 0; i < grid.cells.length; i++) {
+      var cell = grid.cells[i];
+      var dx = x - cell.x;
+      var dy = y - cell.y;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      var layer = Math.abs(cell.col - grid.col) + Math.abs(cell.row - grid.row);
+      if (dist < nearestLateral - 0.0001 ||
+          (Math.abs(dist - nearestLateral) <= 0.0001 && layer < nearestLayer)) {
+        nearestLayer = layer;
+        nearestLateral = dist;
+      }
+      if (dist <= touch) {
+        if (layer < occupiedLayer || (layer === occupiedLayer && dist < occupiedLateral)) {
+          occupiedLayer = layer;
+          occupiedLateral = dist;
+        }
+      }
+    }
+
+    if (occupiedLayer < 999) {
+      return { layer: occupiedLayer, lateral: occupiedLateral, occupied: true };
+    }
+    return { layer: nearestLayer, lateral: nearestLateral, occupied: false };
+  }
+
+  function isBetterCannonCandidate(priority, distance, best) {
+    if (priority.layer < best.layer - 0.0001) return true;
+    if (priority.layer > best.layer + 0.0001) return false;
+    if (priority.occupied !== best.occupied) return priority.occupied;
+    if (distance < best.distance - 0.0001) return true;
+    if (distance > best.distance + 0.0001) return false;
+    return priority.lateral < best.lateral;
   }
 
   /**
-   * 在航道局部坐标系内选择航道障碍目标。
+   * 按航道层级锁定自动瞄准目标。
    *
-   * 航道本身会弯曲，若按世界坐标比较横向距离，远处同航道的岩石会被
-   * 误判到侧面。这里直接使用与碰撞检测一致的航道坐标，并按优先级锁定：
-   *   1. 位于当前碰撞带内的最近障碍，保证不放过正前方的致命威胁；
-   *   2. 正前方锥形区内的障碍，按偏轴比例排序，正前方优先于近处侧方；
-   *   3. 碎星群补位目标，仅在正前方没有可锁定岩石时启用。
+   * 当前航道上真正与飞船碰撞体相交的障碍最优先，其次逐层扩展到相邻
+   * 航道；等离子等不可击碎障碍不进入锁定范围。所有可击碎障碍都找不到
+   * 时才降级到装饰岩石。
    */
-  function findCannonHazard(p) {
-    var shipX = run.x;
-    var shipY = run.y;
-    var impactBest = null;
-    var impactBestDistance = CANNON_RANGE + 1;
-    var forwardBest = null;
-    var forwardBestGap = Infinity;
-    var forwardBestDistance = CANNON_RANGE + 1;
-    var fieldBest = null;
-    var fieldBestGap = Infinity;
-    var fieldBestDistance = CANNON_RANGE + 1;
+  function findCannonLock(p) {
+    var grid = getActiveLaneCells();
+    var best = {
+      target: null,
+      layer: Infinity,
+      occupied: false,
+      distance: Infinity,
+      lateral: Infinity
+    };
 
     for (var r = 0; r < world.records.length; r++) {
       var hazards = world.records[r].hazards;
       for (var i = 0; i < hazards.length; i++) {
         var hazard = hazards[i];
-        if (hazard.dead) continue;
-
+        if (hazard.dead || hazard.kind === 'plasma') continue;
         var distance = hazard.s - p;
         if (distance < 0 || distance > CANNON_RANGE) continue;
 
-        var dx = hazard.x - shipX;
-        var dy = hazard.y - shipY;
-        var lateral = Math.sqrt(dx * dx + dy * dy);
-
-        if (lateral <= hazard.radius + PLAYER_RADIUS + CANNON_IMPACT_MARGIN) {
-          if (distance < impactBestDistance) {
-            impactBestDistance = distance;
-            impactBest = hazard;
-          }
-          continue;
-        }
-
-        var gap = Math.max(0, lateral - hazard.radius) / Math.max(distance, 1);
-        if (gap <= CANNON_FORWARD_CONE) {
-          if (gap < forwardBestGap - 0.0001 ||
-              (Math.abs(gap - forwardBestGap) <= 0.0001 && distance < forwardBestDistance)) {
-            forwardBestGap = gap;
-            forwardBestDistance = distance;
-            forwardBest = hazard;
-          }
-          continue;
-        }
-
-        if (!hazard.field || lateral > FIELD_CANNON_REACH) continue;
-        if (gap < fieldBestGap - 0.0001 ||
-            (Math.abs(gap - fieldBestGap) <= 0.0001 && distance < fieldBestDistance)) {
-          fieldBestGap = gap;
-          fieldBestDistance = distance;
-          fieldBest = hazard;
+        var priority = lanePriorityForTarget(hazard.x, hazard.y, hazard.radius, grid);
+        if (isBetterCannonCandidate(priority, distance, best)) {
+          best.target = hazard;
+          best.layer = priority.layer;
+          best.occupied = priority.occupied;
+          best.distance = distance;
+          best.lateral = priority.lateral;
         }
       }
     }
 
-    return impactBest || forwardBest || fieldBest;
-  }
+    if (best.target) {
+      return { target: best.target, layer: best.layer, occupied: best.occupied };
+    }
 
-  function findDecorCannonTarget(p) {
-    var decorBest = null;
-    var decorBestScore = Infinity;
-    var decorBestDistance = DECOR_CANNON_RANGE + 1;
-    var pX = viewRouteX(p);
-    var pY = Patterns.routeY(p);
+    var decorBest = {
+      target: null,
+      layer: Infinity,
+      occupied: false,
+      distance: Infinity,
+      lateral: Infinity
+    };
 
-    for (var r = 0; r < world.records.length; r++) {
-      var decorRocks = world.records[r].decorRocks;
+    for (var r2 = 0; r2 < world.records.length; r2++) {
+      var decorRocks = world.records[r2].decorRocks;
       for (var d = 0; d < decorRocks.length; d++) {
         var decor = decorRocks[d];
         if (decor.dead) continue;
-
         var decorDistance = decor.s - p;
         if (decorDistance < 0 || decorDistance > DECOR_CANNON_RANGE) continue;
 
-        var decorX = decor.anchorX + decor.localX + decor.anchorOX - pX;
-        var decorY = decor.anchorY + decor.localY + decor.anchorOY - pY;
-        var decorDx = decorX - run.x;
-        var decorDy = decorY - run.y;
-        var decorLateralSq = decorDx * decorDx + decorDy * decorDy;
-        var decorScore = decorLateralSq / Math.max(4, decorDistance * decorDistance);
-        if (decorScore < decorBestScore - 0.0001 ||
-            (Math.abs(decorScore - decorBestScore) <= 0.0001 && decorDistance < decorBestDistance)) {
-          decorBestScore = decorScore;
-          decorBestDistance = decorDistance;
-          decorBest = decor;
+        var localX = decor.anchorX + decor.localX + decor.anchorOX - Patterns.routeX(decor.s);
+        var localY = decor.anchorY + decor.localY + decor.anchorOY - Patterns.routeY(decor.s);
+        var decorPriority = lanePriorityForTarget(localX, localY, decor.radius || 0.5, grid);
+        if (isBetterCannonCandidate(decorPriority, decorDistance, decorBest)) {
+          decorBest.target = decor;
+          decorBest.layer = decorPriority.layer;
+          decorBest.occupied = decorPriority.occupied;
+          decorBest.distance = decorDistance;
+          decorBest.lateral = decorPriority.lateral;
         }
       }
     }
-    return decorBest;
+
+    return {
+      target: decorBest.target,
+      layer: decorBest.target ? decorBest.layer : 0,
+      occupied: decorBest.occupied
+    };
   }
 
   function findCannonTarget(p) {
-    return findCannonHazard(p) || findDecorCannonTarget(p);
+    return findCannonLock(p).target;
   }
 
-  function destroyHazard(hazard, cause) {
+  function updateLockTarget(p) {
+    if (!run) return;
+    var lock = findCannonLock(p);
+    run.lockTarget = lock.target || null;
+    run.lockLayer = lock.layer || 0;
+  }
+
+  function updateLockReticle() {
+    var element = dom.lockReticle;
+    if (!element) return;
+    if (mode !== 'playing' || !run || !run.lockTarget || run.lockTarget.dead) {
+      element.classList.add('is-hidden');
+      return;
+    }
+
+    var target = run.lockTarget;
+    var p = run.distance;
+    var targetPos = hazardWorldPosition(target, p);
+    var wx = targetPos.x;
+    var wy = targetPos.y;
+    var wz = targetPos.z;
+
+    tmpV1.set(wx, wy, wz);
+    var camDist = Math.max(1, camera.position.distanceTo(tmpV1));
+    tmpV1.project(camera);
+    if (tmpV1.z < -1 || tmpV1.z > 1) {
+      element.classList.add('is-hidden');
+      return;
+    }
+    var screenX = (tmpV1.x * 0.5 + 0.5) * window.innerWidth;
+    var screenY = (-tmpV1.y * 0.5 + 0.5) * window.innerHeight;
+    if (screenX < -30 || screenX > window.innerWidth + 30 ||
+        screenY < -30 || screenY > window.innerHeight + 30) {
+      element.classList.add('is-hidden');
+      return;
+    }
+
+    var fovRad = camera.fov * Math.PI / 180;
+    var projectedRadius = (target.radius || 0.6) / camDist *
+      (window.innerHeight * 0.5 / Math.max(0.1, Math.tan(fovRad * 0.5)));
+    var size = clamp(projectedRadius * 3.1, 36, 92);
+    element.style.left = screenX.toFixed(1) + 'px';
+    element.style.top = screenY.toFixed(1) + 'px';
+    element.style.width = size.toFixed(1) + 'px';
+    element.style.height = size.toFixed(1) + 'px';
+    element.classList.toggle('is-fallback', run.lockLayer > 0.45);
+    element.classList.remove('is-hidden');
+  }
+
+  function destroyHazard(hazard, cause, options) {
     if (hazard.dead) return;
     hazard.dead = true;
+    var secondary = !!(options && options.secondary);
+    var p = run ? run.distance : menu.dist;
+    var wp = hazardWorldPosition(hazard, p);
 
-    var wp;
     if (hazard.decor) {
       hazard.mesh.setMatrixAt(hazard.instanceIndex, HIDDEN_MATRIX);
       hazard.mesh.instanceMatrix.needsUpdate = true;
-      wp = decorRockWorldPosition(hazard, run ? run.distance : menu.dist);
     } else if (hazard.instancedField) {
       hazard.mesh.setMatrixAt(hazard.instanceIndex, HIDDEN_MATRIX);
       hazard.mesh.instanceMatrix.needsUpdate = true;
-      var p = run ? run.distance : menu.dist;
-      wp = {
-        x: hazard.x + hazard.ox - viewRouteX(p),
-        y: hazard.y + hazard.oy - Patterns.routeY(p),
-        z: p - hazard.s
-      };
     } else {
       hazard.obj.visible = false;
-      var p2 = run ? run.distance : menu.dist;
-      wp = {
-        x: hazard.x + hazard.ox - viewRouteX(p2),
-        y: hazard.y + hazard.oy - Patterns.routeY(p2),
-        z: p2 - hazard.s
-      };
     }
 
     var color = hazard.kind === 'ice' ? 0x8feaff : 0xff9a4d;
 
-    spawnDebrisPieces(wp.x, wp.y, wp.z, 8);
-    spawnBurst(wp.x, wp.y, wp.z + 0.1, color, 22, 8.2, 0.24, -2.2, 0.6);
-    spawnBurst(wp.x, wp.y, wp.z + 0.1, 0xffffff, 8, 5.2, 0.15, -2, 0.42);
-    spawnShockwave(wp.x, wp.y, wp.z + 0.2, color, hazard.radius > 0.85 ? 3.6 : 2.7);
-
-    if (cause === 'shield') {
-      sound.shieldHit();
-      shake = Math.max(shake, 0.32);
-    } else if (cause === 'boost') {
-      sound.boostCrash();
-      shake = Math.max(shake, 0.26);
+    if (secondary) {
+      spawnDebrisPieces(wp.x, wp.y, wp.z, 2);
+      spawnBurst(wp.x, wp.y, wp.z + 0.1, color, 7, 5.4, 0.18, -2, 0.38);
     } else {
-      sound.meteorBreak();
-      shake = Math.max(shake, 0.12);
+      spawnDebrisPieces(wp.x, wp.y, wp.z, 8);
+      spawnBurst(wp.x, wp.y, wp.z + 0.1, color, 22, 8.2, 0.24, -2.2, 0.6);
+      spawnBurst(wp.x, wp.y, wp.z + 0.1, 0xffffff, 8, 5.2, 0.15, -2, 0.42);
+      spawnShockwave(wp.x, wp.y, wp.z + 0.2, color, hazard.radius > 0.85 ? 3.6 : 2.7);
+    }
+
+    if (!secondary) {
+      if (cause === 'shield') {
+        sound.shieldHit();
+        shake = Math.max(shake, 0.32);
+      } else if (cause === 'boost') {
+        sound.boostCrash();
+        shake = Math.max(shake, 0.26);
+      } else {
+        sound.meteorBreak();
+        shake = Math.max(shake, 0.12);
+      }
     }
 
     var bonus = Math.round(35 * run.multiplier);
     run.score += bonus;
-    spawnFloatingScore(
-      wp.x,
-      wp.y + 0.9,
-      wp.z,
-      (hazard.kind === 'ice' ? t('toast.iceShatter') : t('toast.rockClear')) + bonus,
-      '#ffd166'
-    );
+    if (!secondary) {
+      spawnFloatingScore(
+        wp.x,
+        wp.y + 0.9,
+        wp.z,
+        (hazard.kind === 'ice' ? t('toast.iceShatter') : t('toast.rockClear')) + bonus,
+        '#ffd166'
+      );
+    }
   }
 
   function crash() {
@@ -5488,33 +6134,41 @@
       var boosting = !!(active && active.boostTime > 0);
       var shipX = active ? active.x : 0;
       var shipY = active ? active.y : BASE_Y;
+      var shipDY = shipY - BASE_Y;
       var speedT = active
         ? clamp((active.speed - START_SPEED) / (MAX_SPEED - START_SPEED), 0, 1)
         : 0;
-      var chaseZ = 11.4 - (boosting ? 0.4 : 0);
-      var lookZChase = -17;
+      var aspect = window.innerWidth / Math.max(1, window.innerHeight);
+      var baseChase = aspect < 0.8 ? 10.4 : 9.8;
+      var chaseZ = baseChase - (boosting ? 0.45 : 0);
+      var lookZChase = -13.0;
       var cxC = curveX(chaseZ, p);
       var cyC = curveY(chaseZ, p);
       var cxA = curveX(lookZChase, p);
       var cyA = curveY(lookZChase, p);
+      var centerY = BASE_Y + 6.2;
 
       targetPos.set(
-        shipX * 0.25 + cxC * 0.72,
-        shipY + 4.45 + cyC * 0.55 + (active ? Math.sin(time * 1.5) * 0.03 : 0),
+        cxC * 0.72 + shipX * 0.07 + Math.sin(time * 0.22) * 0.22,
+        centerY + cyC * 0.55 + shipDY * 0.28 + (active ? Math.sin(time * 1.5) * 0.025 : 0),
         chaseZ
       );
       targetLook.set(
-        shipX * 0.18 + cxA * 0.88,
-        shipY + 0.25 + cyA * 0.58,
+        cxA * 0.86 + shipX * 0.11,
+        BASE_Y + 0.55 + cyA * 0.58 + shipDY * 0.16,
         lookZChase
       );
-      targetFov = CAMERA_BASE_FOV + speedT * 4 + (boosting ? 8 : 0);
-      targetBank = clamp(slope * 0.18 + (slope - baseSlope) * 0.5, -0.24, 0.24);
+      var minFov = 2 * Math.atan(4.55 / Math.max(0.25, aspect * (chaseZ + 0.2))) * 180 / Math.PI;
+      var laneKick = active ? clamp(Math.abs(active.vx) * 0.035, 0, 2.2) : 0;
+      targetFov = Math.max(CAMERA_BASE_FOV + speedT * 4 + (boosting ? 8 : 0) + laneKick, minFov);
+      targetFov = Math.min(targetFov, 88);
+      var laneBank = active ? clamp(-active.vx * 0.012, -0.07, 0.07) : 0;
+      targetBank = clamp(slope * 0.18 + (slope - baseSlope) * 0.5 + laneBank, -0.26, 0.26);
 
       if (mode === 'dying' || mode === 'over') targetFov = 59;
     }
 
-    var follow = (mode === 'menu' || mode === 'loading') ? 2.3 : 4.6;
+    var follow = (mode === 'menu' || mode === 'loading') ? 2.3 : 5.0;
     var k = 1 - Math.exp(-dt * follow);
     cameraRig.pos.lerp(targetPos, k);
     cameraRig.target.lerp(targetLook, k);
@@ -5784,18 +6438,15 @@
   }
 
   function clearInputs() {
-    keyState.left = false;
-    keyState.right = false;
-    keyState.up = false;
-    keyState.down = false;
     keyState.fire = false;
-    touchInput.x = 0;
-    touchInput.y = 0;
     touchInput.fire = false;
-    pointer.active = false;
-    pointer.id = null;
     pointer.firing = false;
-    releaseJoystick();
+    swipe.active = false;
+    swipe.id = null;
+    if (dom.dpad) {
+      var pressed = dom.dpad.querySelectorAll('.is-pressed');
+      for (var i = 0; i < pressed.length; i++) pressed[i].classList.remove('is-pressed');
+    }
   }
 
   function setMode(next) {
@@ -5813,11 +6464,17 @@
     dom.overModal.classList.toggle('is-hidden', next !== 'over');
     dom.powerups.classList.toggle('is-hidden', !showPower);
     dom.touchHint.classList.toggle('is-hidden', !showHint);
-    if (dom.joystick) {
-      dom.joystick.classList.toggle('is-hidden', next !== 'playing');
+    if (dom.dpad) {
+      dom.dpad.classList.toggle('is-hidden', next !== 'playing');
     }
     dom.fireBtn.classList.toggle('is-hidden', next !== 'playing');
     dom.fireBtn.classList.remove('is-firing');
+    if (dom.lockReticle && next !== 'playing') {
+      dom.lockReticle.classList.add('is-hidden');
+    }
+    if (routeRibbon) {
+      routeRibbon.mesh.visible = next === 'playing' || next === 'paused';
+    }
 
     if (next !== 'playing' && dom.floatLayer) {
       dom.floatLayer.textContent = '';
@@ -5918,6 +6575,12 @@
       y: BASE_Y,
       vx: 0,
       vy: 0,
+      laneCol: 1,
+      laneRow: 1,
+      mergeOriginCol: 1,
+      laneMode: 'grid',
+      lockTarget: null,
+      lockLayer: 0,
       fireCooldown: 0,
       shieldTime: 0,
       magnetTime: 0,
@@ -5942,6 +6605,8 @@
     };
 
     resetPlayerPose();
+    if (dom.lockReticle) dom.lockReticle.classList.add('is-hidden');
+    if (routeRibbon) routeRibbon.mesh.visible = false;
     updateGuideLines(0, true);
     clearInputs();
     dom.tierHud.textContent = 'LV.1';
@@ -6015,13 +6680,15 @@
       onTierUp(newTier);
     }
 
+    syncSectors(run.distance, true);
+    resolvePendingFork(run.distance);
+    updateLanePhase(run.distance);
     updatePlayer(dt, time);
     recordTrailPoint();
     updateGuideLines(dz);
     scrollDust(dz);
-    syncSectors(run.distance, true);
-    resolvePendingFork(run.distance);
     updateWorld(run.distance, prevP, dt, time, true);
+    updateLockTarget(run.distance);
 
     if (mode !== 'playing') {
       animateFlames(time, 1, run.boostTime > 0);
@@ -6058,96 +6725,34 @@
      输入：键盘、拖动与开火按钮
      ------------------------------------------------------------------------ */
 
-  function updateJoystickFromPointer(event) {
-    if (!dom.joystick) return;
-
-    var rect = dom.joystick.getBoundingClientRect();
-    var centerX = rect.left + rect.width * 0.5;
-    var centerY = rect.top + rect.height * 0.5;
-    var maxRadius = rect.width * 0.32;
-    var dx = event.clientX - centerX;
-    var dy = event.clientY - centerY;
-    var distance = Math.sqrt(dx * dx + dy * dy);
-
-    if (distance > maxRadius) {
-      dx = dx / distance * maxRadius;
-      dy = dy / distance * maxRadius;
+  function bindDpad() {
+    if (!dom.dpad) return;
+    var buttons = dom.dpad.querySelectorAll('[data-lane-dir]');
+    for (var i = 0; i < buttons.length; i++) {
+      (function (button) {
+        var dir = button.getAttribute('data-lane-dir');
+        var press = function (event) {
+          if (mode !== 'playing') return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (dir === 'left') moveLane(-1, 0);
+          else if (dir === 'right') moveLane(1, 0);
+          else if (dir === 'up') moveLane(0, 1);
+          else if (dir === 'down') moveLane(0, -1);
+          button.classList.add('is-pressed');
+        };
+        var release = function () {
+          button.classList.remove('is-pressed');
+        };
+        button.addEventListener('pointerdown', press, { passive: false });
+        button.addEventListener('pointerup', release);
+        button.addEventListener('pointercancel', release);
+        button.addEventListener('pointerleave', release);
+        button.addEventListener('click', function (event) {
+          if (event.detail === 0) press(event);
+        });
+      })(buttons[i]);
     }
-
-    var nx = clamp(dx / maxRadius, -1, 1);
-    var ny = clamp(-dy / maxRadius, -1, 1);
-    var deadZone = 0.08;
-    touchInput.x = Math.abs(nx) < deadZone ? 0 : nx;
-    touchInput.y = Math.abs(ny) < deadZone ? 0 : ny;
-
-    if (dom.joystickKnob) {
-      dom.joystickKnob.style.transform =
-        'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
-    }
-    if (Math.abs(nx) > 0.25 || Math.abs(ny) > 0.25) markHintUsed();
-  }
-
-  function releaseJoystick(event) {
-    if (event && joystick.id !== null && event.pointerId !== joystick.id) return;
-
-    joystick.active = false;
-    joystick.id = null;
-    touchInput.x = 0;
-    touchInput.y = 0;
-    if (dom.joystick) dom.joystick.classList.remove('is-active');
-    if (dom.joystickKnob) dom.joystickKnob.style.transform = 'translate(0px, 0px)';
-  }
-
-  function bindJoystick() {
-    if (!dom.joystick) return;
-
-    dom.joystick.addEventListener('pointerdown', function (event) {
-      if (mode !== 'playing') return;
-      event.preventDefault();
-      event.stopPropagation();
-      joystick.active = true;
-      joystick.id = event.pointerId;
-      dom.joystick.classList.add('is-active');
-      if (dom.joystick.setPointerCapture) {
-        try {
-          dom.joystick.setPointerCapture(event.pointerId);
-        } catch (err) {
-          /* 某些浏览器不支持指针捕获时仍可通过普通 move 事件拖动 */
-        }
-      }
-      updateJoystickFromPointer(event);
-    }, { passive: false });
-
-    dom.joystick.addEventListener('pointermove', function (event) {
-      if (!joystick.active || event.pointerId !== joystick.id) return;
-      event.preventDefault();
-      event.stopPropagation();
-      updateJoystickFromPointer(event);
-    }, { passive: false });
-
-    var stopJoystick = function (event) {
-      event.stopPropagation();
-      releaseJoystick(event);
-    };
-    dom.joystick.addEventListener('pointerup', stopJoystick);
-    dom.joystick.addEventListener('pointercancel', stopJoystick);
-    dom.joystick.addEventListener('lostpointercapture', stopJoystick);
-
-    window.addEventListener('pointermove', function (event) {
-      if (!joystick.active || event.pointerId !== joystick.id) return;
-      if (event.cancelable) event.preventDefault();
-      updateJoystickFromPointer(event);
-    }, { passive: false });
-
-    window.addEventListener('pointerup', function (event) {
-      if (!joystick.active || event.pointerId !== joystick.id) return;
-      releaseJoystick(event);
-    }, { passive: true });
-
-    window.addEventListener('pointercancel', function (event) {
-      if (!joystick.active || event.pointerId !== joystick.id) return;
-      releaseJoystick(event);
-    }, { passive: true });
   }
 
   function isInteractiveTarget(target) {
@@ -6200,26 +6805,22 @@
       case 'ArrowLeft':
       case 'KeyA':
         e.preventDefault();
-        keyState.left = true;
-        markHintUsed();
+        moveLane(-1, 0);
         break;
       case 'ArrowRight':
       case 'KeyD':
         e.preventDefault();
-        keyState.right = true;
-        markHintUsed();
+        moveLane(1, 0);
         break;
       case 'ArrowUp':
       case 'KeyW':
         e.preventDefault();
-        keyState.up = true;
-        markHintUsed();
+        moveLane(0, 1);
         break;
       case 'ArrowDown':
       case 'KeyS':
         e.preventDefault();
-        keyState.down = true;
-        markHintUsed();
+        moveLane(0, -1);
         break;
       case 'KeyJ':
       case 'KeyZ':
@@ -6235,22 +6836,6 @@
 
   function onKeyUp(e) {
     switch (e.code) {
-      case 'ArrowLeft':
-      case 'KeyA':
-        keyState.left = false;
-        break;
-      case 'ArrowRight':
-      case 'KeyD':
-        keyState.right = false;
-        break;
-      case 'ArrowUp':
-      case 'KeyW':
-        keyState.up = false;
-        break;
-      case 'ArrowDown':
-      case 'KeyS':
-        keyState.down = false;
-        break;
       case 'KeyJ':
       case 'KeyZ':
         keyState.fire = false;
@@ -6260,10 +6845,25 @@
     }
   }
 
+  function applySwipeDelta(clientX, clientY) {
+    var threshold = 26;
+    var dx = clientX - swipe.anchorX;
+    var dy = clientY - swipe.anchorY;
+    if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) return false;
+
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      moveLane(dx > 0 ? 1 : -1, 0);
+    } else {
+      moveLane(0, dy < 0 ? 1 : -1);
+    }
+    swipe.anchorX = clientX;
+    swipe.anchorY = clientY;
+    return true;
+  }
+
   function onPointerDown(e) {
     if (mode !== 'playing') return;
     if (isInteractiveTarget(e.target)) return;
-    if (e.pointerType !== 'mouse' && joystick.active) return;
 
     if (e.pointerType === 'mouse') {
       if (e.button !== 0) return;
@@ -6272,52 +6872,42 @@
       return;
     }
 
-    pointer.active = true;
-    pointer.id = e.pointerId;
-    pointer.startX = e.clientX;
-    pointer.startY = e.clientY;
-    pointer.type = e.pointerType || 'touch';
-    touchInput.x = 0;
-    touchInput.y = 0;
+    if (swipe.active && swipe.id !== e.pointerId) return;
+    swipe.active = true;
+    swipe.id = e.pointerId;
+    swipe.anchorX = e.clientX;
+    swipe.anchorY = e.clientY;
   }
 
   function onPointerMove(e) {
-    if (!pointer.active || e.pointerId !== pointer.id) return;
+    if (!swipe.active || e.pointerId !== swipe.id) return;
     if (mode !== 'playing') {
-      pointer.active = false;
-      pointer.id = null;
-      touchInput.x = 0;
-      touchInput.y = 0;
+      swipe.active = false;
+      swipe.id = null;
       return;
     }
     if (e.cancelable) e.preventDefault();
-
-    var dx = e.clientX - pointer.startX;
-    var dy = e.clientY - pointer.startY;
-    var deadZone = 7;
-    touchInput.x = Math.abs(dx) > deadZone ? clamp(dx / 46, -1, 1) : 0;
-    touchInput.y = Math.abs(dy) > deadZone ? clamp(-dy / 40, -1, 1) : 0;
-    if (Math.abs(dx) > 18 || Math.abs(dy) > 18) markHintUsed();
+    applySwipeDelta(e.clientX, e.clientY);
   }
 
   function onPointerUp(e) {
     if (e.pointerType === 'mouse') {
       pointer.firing = false;
     }
-    if (!pointer.active || e.pointerId !== pointer.id) return;
-    pointer.active = false;
-    pointer.id = null;
-    touchInput.x = 0;
-    touchInput.y = 0;
+    if (!swipe.active || e.pointerId !== swipe.id) return;
+    applySwipeDelta(e.clientX, e.clientY);
+    swipe.active = false;
+    swipe.id = null;
   }
 
   function onPointerCancel(e) {
-    if (pointer.id !== null && e.pointerId !== pointer.id) return;
-    pointer.active = false;
-    pointer.id = null;
+    if (swipe.id !== null && e.pointerId !== swipe.id) {
+      pointer.firing = false;
+      return;
+    }
+    swipe.active = false;
+    swipe.id = null;
     pointer.firing = false;
-    touchInput.x = 0;
-    touchInput.y = 0;
   }
 
   function bindEvents() {
@@ -6382,7 +6972,7 @@
       }
     });
 
-    bindJoystick();
+    bindDpad();
 
     dom.hitFx.addEventListener('animationend', function () {
       dom.hitFx.classList.remove('is-active');
@@ -6432,6 +7022,8 @@
     }
 
     updateCamera(dt, elapsed);
+    if (mode === 'playing') updateExpectedRibbon();
+    updateLockReticle();
     renderer.render(scene, camera);
   }
 
@@ -6441,6 +7033,22 @@
     var activeFields = [];
     var records = [];
     var p = getRouteDistance();
+
+    function projectPoint(x, y, z) {
+      if (!camera) return null;
+      tmpV1.set(x, y, z).project(camera);
+      var screenX = (tmpV1.x * 0.5 + 0.5) * window.innerWidth;
+      var screenY = (-tmpV1.y * 0.5 + 0.5) * window.innerHeight;
+      return {
+        x: Number(screenX.toFixed(1)),
+        y: Number(screenY.toFixed(1)),
+        ndcX: Number(tmpV1.x.toFixed(3)),
+        ndcY: Number(tmpV1.y.toFixed(3)),
+        visible: tmpV1.z >= -1 && tmpV1.z <= 1 &&
+          tmpV1.x >= -1 && tmpV1.x <= 1 &&
+          tmpV1.y >= -1 && tmpV1.y <= 1
+      };
+    }
 
     for (var r = 0; r < world.records.length; r++) {
       var record = world.records[r];
@@ -6507,6 +7115,89 @@
       return pickup.kind === 'gem';
     }).slice(0, 14);
 
+    var ribbonSnapshot = null;
+    if (routeRibbon) {
+      var ribbonSegments = routeRibbon.segments;
+      var ribbonMid = Math.floor(ribbonSegments / 2);
+      var nearBase = 0;
+      var midBase = ribbonMid * 6;
+      var farBase = ribbonSegments * 6;
+      var nearWidth = Math.hypot(
+        routeRibbon.positions[nearBase + 3] - routeRibbon.positions[nearBase],
+        routeRibbon.positions[nearBase + 4] - routeRibbon.positions[nearBase + 1],
+        routeRibbon.positions[nearBase + 5] - routeRibbon.positions[nearBase + 2]
+      );
+      var midWidth = Math.hypot(
+        routeRibbon.positions[midBase + 3] - routeRibbon.positions[midBase],
+        routeRibbon.positions[midBase + 4] - routeRibbon.positions[midBase + 1],
+        routeRibbon.positions[midBase + 5] - routeRibbon.positions[midBase + 2]
+      );
+      var farWidth = Math.hypot(
+        routeRibbon.positions[farBase + 3] - routeRibbon.positions[farBase],
+        routeRibbon.positions[farBase + 4] - routeRibbon.positions[farBase + 1],
+        routeRibbon.positions[farBase + 5] - routeRibbon.positions[farBase + 2]
+      );
+      ribbonSnapshot = {
+        visible: routeRibbon.mesh.visible,
+        nearAlpha: Number(routeRibbon.alphas[0].toFixed(3)),
+        midAlpha: Number(routeRibbon.alphas[ribbonMid * 2].toFixed(3)),
+        farAlpha: Number(routeRibbon.alphas[ribbonSegments * 2].toFixed(3)),
+        nearWidth: Number(nearWidth.toFixed(3)),
+        midWidth: Number(midWidth.toFixed(3)),
+        farWidth: Number(farWidth.toFixed(3)),
+        midSide: routeRibbon.midSideX === undefined ? null : {
+          x: Number(routeRibbon.midSideX.toFixed(3)),
+          y: Number(routeRibbon.midSideY.toFixed(3)),
+          z: Number(routeRibbon.midSideZ.toFixed(3))
+        },
+        bank: player && player.modelGroup
+          ? Number(player.modelGroup.rotation.z.toFixed(3))
+          : 0
+      };
+    }
+
+    var gridLanes = [];
+    if (camera && run) {
+      var laneSampleS = p + 18;
+      var laneSampleX = viewRouteX(laneSampleS) - viewRouteX(p);
+      var laneSampleY = Patterns.routeY(laneSampleS) - Patterns.routeY(p);
+      for (var lr = 0; lr < LANE_ROWS; lr++) {
+        for (var lc = 0; lc < LANE_COLS; lc++) {
+          gridLanes.push({
+            col: lc,
+            row: lr,
+            screen: projectPoint(
+              LANE_X[lc] + laneSampleX,
+              BASE_Y + LANE_Y[lr] + laneSampleY,
+              -18
+            )
+          });
+        }
+      }
+    }
+
+    var lockTargetSnapshot = null;
+    if (run && run.lockTarget) {
+      var lockTarget = run.lockTarget;
+      var lockX = lockTarget.decor
+        ? lockTarget.anchorX + lockTarget.localX + lockTarget.anchorOX -
+          Patterns.routeX(lockTarget.s)
+        : lockTarget.x;
+      var lockY = lockTarget.decor
+        ? lockTarget.anchorY + lockTarget.localY + lockTarget.anchorOY -
+          Patterns.routeY(lockTarget.s)
+        : lockTarget.y;
+      lockTargetSnapshot = {
+        kind: lockTarget.kind,
+        layer: run.lockLayer,
+        decor: !!lockTarget.decor,
+        s: Number(lockTarget.s.toFixed(2)),
+        x: Number(lockX.toFixed(2)),
+        y: Number(lockY.toFixed(2)),
+        radius: lockTarget.radius
+      };
+    }
+
     return {
       mode: mode,
       lang: currentLang,
@@ -6521,6 +7212,10 @@
       y: run ? Number(run.y.toFixed(3)) : BASE_Y,
       vx: run ? Number(run.vx.toFixed(3)) : 0,
       vy: run ? Number(run.vy.toFixed(3)) : 0,
+      laneMode: run ? run.laneMode : 'grid',
+      laneCol: run ? run.laneCol : 1,
+      laneRow: run ? run.laneRow : 1,
+      lockTarget: lockTargetSnapshot,
       fireCooldown: run ? Number(run.fireCooldown.toFixed(2)) : 0,
       shieldTime: run ? Number(run.shieldTime.toFixed(2)) : 0,
       magnetTime: run ? Number(run.magnetTime.toFixed(2)) : 0,
@@ -6531,9 +7226,22 @@
       sectorTheme: Patterns.sectorTheme(run ? run.sectorIndex : 0, world.seed),
       fork: world.pendingFork ? {
         index: world.pendingFork.index,
+        mergeStartS: world.pendingFork.mergeStartS,
+        mergeEndS: world.pendingFork.mergeEndS,
+        splitS: world.pendingFork.splitS,
+        ringS: world.pendingFork.ringS,
+        expandEndS: world.pendingFork.expandEndS,
         decisionS: world.pendingFork.decisionS,
+        centerMergeSide: world.pendingFork.centerMergeSide,
         left: { name: world.pendingFork.left.name, theme: world.pendingFork.left.theme },
         right: { name: world.pendingFork.right.name, theme: world.pendingFork.right.theme }
+      } : null,
+      forkTurn: world.forkTurn ? {
+        splitS: world.forkTurn.splitS,
+        ringS: world.forkTurn.ringS,
+        expandEndS: world.forkTurn.expandEndS,
+        sign: world.forkTurn.sign,
+        ringPassed: world.forkTurn.ringPassed
       } : null,
       records: records,
       tally: {
@@ -6553,7 +7261,16 @@
       muted: sound ? sound.muted : false,
       musicOn: sound ? sound.musicOn : false,
       themes: Patterns.THEMES.slice(),
-      tiers: Patterns.TIER_THRESHOLDS
+      tiers: Patterns.TIER_THRESHOLDS,
+      camera: camera ? {
+        x: Number(camera.position.x.toFixed(3)),
+        y: Number(camera.position.y.toFixed(3)),
+        z: Number(camera.position.z.toFixed(3)),
+        fov: Number(camera.fov.toFixed(2))
+      } : null,
+      playerScreen: camera && run ? projectPoint(run.x, run.y, 0) : null,
+      gridLanes: gridLanes,
+      ribbon: ribbonSnapshot
     };
   }
 

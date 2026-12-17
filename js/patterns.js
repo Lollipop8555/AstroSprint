@@ -15,29 +15,32 @@
 
   var TAU = Math.PI * 2;
   var ROUTE_Y = 1.0;
-  var CORRIDOR = { halfW: 4.25, halfH: 2.25 };
+  var CORRIDOR = { halfW: 4.65, halfH: 3.45 };
+  var LANE_COLS = 3;
+  var LANE_ROWS = 3;
+  var LANE_X = [-3.0, 0.0, 3.0];
+  var LANE_Y = [-2.15, 0.0, 2.15];
+  var SHIP_RADIUS = 0.52;
   var SECTOR_LENGTH = 480;
   var GATE_OFFSET = 18;
   var GATE_CLEARANCE = 34;
   var FORK_INTERVAL = 4;
-  var FORK_DECISION_OFFSET = 48;
+  var NORMAL_CONTENT_START = 44;
+  var SECTOR_CONTENT_END = 30;
+  var LANE_PATH_STEP = 12;
+  var LANE_SWITCH_WINDOW = 6.0;
+  var FORK_MERGE_IN_START_OFFSET = 8;
+  var FORK_MERGE_IN_LEN = 28;
+  var FORK_APPROACH_LEN = 44;
+  var FORK_BRANCH_LEN = 50;
+  var FORK_EXPAND_LEN = 28;
+  var FORK_CONTENT_CLEARANCE = 14;
+  var FORK_APPROACH_COL_X = 1.9;
+  var FORK_BRANCH_X = 4.8;
+  var FORK_PORTAL_RADIUS = 3.45;
+  var FORK_RETIRE_MARGIN = 14;
   var SECTOR_NAME_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
   var CELESTIAL_BODY_SCALE = 5;
-  var FIELD_CENTER_OFFSET_MIN = 110;
-  var FIELD_CENTER_OFFSET_MAX = 128;
-  var FIELD_THICKNESS_MIN = 10;
-  var FIELD_THICKNESS_MAX = 20;
-  var FIELD_MAJOR_RADIUS_MIN = 14;
-  var FIELD_MAJOR_RADIUS_MAX = 15;
-  var FIELD_MINOR_RADIUS_MIN = 10.5;
-  var FIELD_MINOR_RADIUS_MAX = 13;
-  var FIELD_ROLL_MIN = 0.35;
-  var FIELD_ROLL_MAX = 0.85;
-  var FIELD_SLOPE_X_MIN = 0.22;
-  var FIELD_SLOPE_X_MAX = 0.42;
-  var FIELD_SLOPE_Y_MIN = 0.12;
-  var FIELD_SLOPE_Y_MAX = 0.24;
-  var FIELD_STATIC_CLEARANCE = 0.62;
   var PICKUP_HAZARD_CLEARANCE = 0.95;
   var TIER_THRESHOLDS = [0, 280, 650, 1100, 1600];
 
@@ -261,37 +264,6 @@
     return true;
   }
 
-  function findClearPickupPoint(plan, s, preferredX, preferredY) {
-    var x = clampPickupX(preferredX);
-    var y = clampPickupY(preferredY);
-    if (isPickupPointClear(plan, s, x, y)) return { x: x, y: y };
-
-    var radii = [0.8, 1.6, 2.4, 3.2];
-    for (var r = 0; r < radii.length; r++) {
-      for (var d = 0; d < 8; d++) {
-        var angle = (d / 8) * TAU;
-        var candidateX = clampPickupX(preferredX + Math.cos(angle) * radii[r]);
-        var candidateY = clampPickupY(preferredY + Math.sin(angle) * radii[r]);
-        if (isPickupPointClear(plan, s, candidateX, candidateY)) {
-          return { x: candidateX, y: candidateY };
-        }
-      }
-    }
-    return null;
-  }
-
-  function addGemTrail(plan, s0, s1, xFn, yFn, spacing) {
-    var length = Math.abs(s1 - s0);
-    spacing = spacing || 5.2;
-    var count = Math.max(1, Math.round(length / spacing));
-    for (var i = 0; i <= count; i++) {
-      var u = i / count;
-      var s = s0 + (s1 - s0) * u;
-      var point = findClearPickupPoint(plan, s, xFn(s), yFn(s));
-      if (point) addGem(plan, s, point.x, point.y);
-    }
-  }
-
   function addPower(plan, s, x, y) {
     var ptype = POWER_TYPES[(plan.index + plan.powerCount) % POWER_TYPES.length];
     plan.powerCount++;
@@ -328,170 +300,406 @@
     return item;
   }
 
+  function laneX(col) {
+    return LANE_X[col];
+  }
+
+  function laneY(row) {
+    return ROUTE_Y + LANE_Y[row];
+  }
+
   /**
-   * 生成一片旋转椭圆形的斜切碎星群。
+   * 生成一条贯穿星区的安全航道路径。
    *
-   * 碎星群在横截面内呈随机旋转的椭圆分布，在航线方向上保持较浅厚度，
-   * 并以随机倾角斜切航道，避免矩形边界和沿航线形成管道。全部石块都是
-   * 可碰撞、可击碎的实体障碍；锚点岩块保证任意固定飞行坐标都会撞上
-   * 障碍，岩群之间的天然空档则提供穿行路线。
+   * 路径在 3×3 航道格之间游走，每 10 距离最多横向或纵向移动一格，
+   * 既保证玩家有足够时间换道，又让安全路线本身形成自然曲线而不是直线。
    */
-  function addDebrisField(plan, rng, theme) {
-    var centerS = plan.start + range(rng, FIELD_CENTER_OFFSET_MIN, FIELD_CENTER_OFFSET_MAX);
-    var halfDepth = range(rng, FIELD_THICKNESS_MIN, FIELD_THICKNESS_MAX) * 0.5;
-    var slopeX = (rng() < 0.5 ? -1 : 1) * range(rng, FIELD_SLOPE_X_MIN, FIELD_SLOPE_X_MAX);
-    var slopeY = (rng() < 0.5 ? -1 : 1) * range(rng, FIELD_SLOPE_Y_MIN, FIELD_SLOPE_Y_MAX);
-    var majorRadius = range(rng, FIELD_MAJOR_RADIUS_MIN, FIELD_MAJOR_RADIUS_MAX);
-    var minorRadius = range(rng, FIELD_MINOR_RADIUS_MIN, FIELD_MINOR_RADIUS_MAX);
-    var roll = (rng() < 0.5 ? -1 : 1) * range(rng, FIELD_ROLL_MIN, FIELD_ROLL_MAX);
+  function buildLanePath(plan, rng) {
+    var path = [];
+    var start = plan.contentStart;
+    var end = plan.contentEnd;
+    if (end < start) {
+      plan.lanePath = path;
+      return;
+    }
+
+    var col = Math.floor(rng() * LANE_COLS);
+    var row = Math.floor(rng() * LANE_ROWS);
+    var count = Math.ceil((end - start) / LANE_PATH_STEP);
+    var still = 0;
+
+    for (var i = 0; i <= count; i++) {
+      var s = Math.min(end, start + i * LANE_PATH_STEP);
+      if (i > 0) {
+        var moved = false;
+        if (rng() < 0.62 || still >= 2) {
+          if (rng() < 0.56) {
+            var colDirs = [];
+            if (col > 0) colDirs.push(-1);
+            if (col < LANE_COLS - 1) colDirs.push(1);
+            if (colDirs.length) {
+              col += pick(rng, colDirs);
+              moved = true;
+            }
+          } else {
+            var rowDirs = [];
+            if (row > 0) rowDirs.push(-1);
+            if (row < LANE_ROWS - 1) rowDirs.push(1);
+            if (rowDirs.length) {
+              row += pick(rng, rowDirs);
+              moved = true;
+            }
+          }
+        }
+        still = moved ? 0 : still + 1;
+      }
+      path.push({
+        s: s,
+        col: col,
+        row: row,
+        x: laneX(col),
+        y: laneY(row)
+      });
+    }
+    plan.lanePath = path;
+  }
+
+  function lanePathPointAt(plan, s) {
+    var path = plan.lanePath;
+    if (!path || !path.length) {
+      return { s: s, col: 1, row: 1, x: laneX(1), y: laneY(1) };
+    }
+    if (s <= path[0].s) return path[0];
+    var last = path[path.length - 1];
+    if (s >= last.s) return last;
+    var index = Math.floor((s - path[0].s) / LANE_PATH_STEP);
+    if (index < 0) return path[0];
+    if (index >= path.length - 1) return last;
+    var a = path[index];
+    var b = path[index + 1];
+    var t = clamp((s - a.s) / Math.max(0.001, b.s - a.s), 0, 1);
+    return {
+      s: s,
+      col: t < 0.5 ? a.col : b.col,
+      row: t < 0.5 ? a.row : b.row,
+      x: a.x + (b.x - a.x) * t,
+      y: a.y + (b.y - a.y) * t
+    };
+  }
+
+  function safeLaneCellsAt(plan, s) {
+    var path = plan.lanePath;
+    if (!path || !path.length) return [];
+    var index = Math.floor((s - path[0].s) / LANE_PATH_STEP);
+    if (index < 0) index = 0;
+    if (index > path.length - 1) index = path.length - 1;
+    while (index < path.length - 1 && path[index + 1].s <= s) index++;
+    while (index > 0 && path[index].s > s) index--;
+
+    var cells = [];
+    function addCell(point) {
+      if (!point) return;
+      for (var c = 0; c < cells.length; c++) {
+        if (cells[c].col === point.col && cells[c].row === point.row) return;
+      }
+      cells.push(point);
+    }
+    addCell(path[index]);
+    if (index + 1 < path.length && s >= path[index + 1].s - LANE_SWITCH_WINDOW) {
+      addCell(path[index + 1]);
+    }
+    if (index > 0 && s <= path[index].s + LANE_SWITCH_WINDOW) {
+      addCell(path[index - 1]);
+    }
+    return cells;
+  }
+
+  function hazardBlocksLanePath(plan, s, x, y, radius) {
+    var inflate = radius + SHIP_RADIUS + 0.16;
+    var span = radius + SHIP_RADIUS + 0.55;
+    var samples = Math.max(5, Math.ceil((span * 2) / 0.5));
+    for (var i = 0; i <= samples; i++) {
+      var sampleS = s - span + (span * 2) * (i / samples);
+      var cells = safeLaneCellsAt(plan, sampleS);
+      for (var c = 0; c < cells.length; c++) {
+        var dx = x - cells[c].x;
+        var dy = y - cells[c].y;
+        if (dx * dx + dy * dy < inflate * inflate) return true;
+      }
+      if (cells.length > 1) {
+        for (var a = 0; a < cells.length; a++) {
+          for (var b = a + 1; b < cells.length; b++) {
+            for (var k = 1; k <= 3; k++) {
+              var t = k / 4;
+              var sx = cells[a].x + (cells[b].x - cells[a].x) * t;
+              var sy = cells[a].y + (cells[b].y - cells[a].y) * t;
+              var sdx = x - sx;
+              var sdy = y - sy;
+              if (sdx * sdx + sdy * sdy < inflate * inflate) return true;
+            }
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  function addLaneHazard(plan, kind, s, x, y, radius, extra) {
+    if (s < plan.contentStart || s > plan.contentEnd) return null;
+    if (Math.abs(x) > CORRIDOR.halfW - 0.1) return null;
+    if (Math.abs(y - ROUTE_Y) > CORRIDOR.halfH - 0.1) return null;
+    if (hazardBlocksLanePath(plan, s, x, y, radius)) return null;
+    return addHazard(plan, kind, s, x, y, radius, extra);
+  }
+
+  function addLaneRockAtCell(plan, rng, s, col, row, radius, kind, extra) {
+    return addLaneHazard(
+      plan,
+      kind,
+      s,
+      laneX(col) + range(rng, -0.2, 0.2),
+      laneY(row) + range(rng, -0.16, 0.16),
+      radius,
+      extra
+    );
+  }
+
+  function addRockClusterChunk(plan, rng, theme, centerS) {
+    var cells = [];
+    var roll = rng();
+    var c;
+    var r;
+    var k;
+
+    if (roll < 0.34) {
+      var horizontal = rng() < 0.5;
+      if (horizontal) {
+        var baseRow = Math.floor(rng() * LANE_ROWS);
+        for (c = 0; c < LANE_COLS; c++) {
+          cells.push({ col: c, row: baseRow, ds: range(rng, -6, 6) });
+        }
+        var jumpRow = baseRow === 0 ? 1 : (baseRow === 2 ? 1 : (rng() < 0.5 ? 0 : 2));
+        for (c = 0; c < LANE_COLS; c++) {
+          if (rng() < 0.42) cells.push({ col: c, row: jumpRow, ds: range(rng, -9, 9) });
+        }
+      } else {
+        var baseCol = Math.floor(rng() * LANE_COLS);
+        for (r = 0; r < LANE_ROWS; r++) {
+          cells.push({ col: baseCol, row: r, ds: range(rng, -6, 6) });
+        }
+        var jumpCol = baseCol === 0 ? 1 : (baseCol === 2 ? 1 : (rng() < 0.5 ? 0 : 2));
+        for (r = 0; r < LANE_ROWS; r++) {
+          if (rng() < 0.42) cells.push({ col: jumpCol, row: r, ds: range(rng, -9, 9) });
+        }
+      }
+    } else if (roll < 0.62) {
+      var c0 = Math.floor(rng() * 2);
+      var r0 = Math.floor(rng() * 2);
+      for (c = c0; c <= c0 + 1; c++) {
+        for (r = r0; r <= r0 + 1; r++) {
+          if (cells.length && rng() < 0.15) continue;
+          cells.push({ col: c, row: r, ds: range(rng, -5, 5) });
+        }
+      }
+      if (rng() < 0.45) {
+        cells.push({ col: Math.floor(rng() * 3), row: Math.floor(rng() * 3), ds: range(rng, -8, 8) });
+      }
+    } else if (roll < 0.82) {
+      var dir = rng() < 0.5 ? 1 : -1;
+      for (k = 0; k < 3; k++) {
+        cells.push({ col: dir > 0 ? k : 2 - k, row: k, ds: range(rng, -6, 6) });
+      }
+    } else {
+      var total = 3 + Math.floor(rng() * 2);
+      for (k = 0; k < total; k++) {
+        cells.push({ col: Math.floor(rng() * 3), row: Math.floor(rng() * 3), ds: range(rng, -8, 8) });
+      }
+    }
+
+    var icyTheme = theme === 'ringworld';
+    for (k = 0; k < cells.length; k++) {
+      var cell = cells[k];
+      var heavy = rng() < 0.18;
+      var radius = heavy ? range(rng, 1.22, 1.46) : range(rng, 0.72, 1.05);
+      var kind;
+      if (icyTheme) kind = rng() < 0.72 ? 'ice' : 'rock';
+      else kind = rng() < 0.68 ? 'rock' : 'ice';
+
+      var extra = { hp: 1 };
+      if (theme === 'belt' && kind === 'rock') extra.belt = true;
+      if (kind === 'ice') extra.ring = false;
+      addLaneRockAtCell(plan, rng, centerS + cell.ds, cell.col, cell.row, radius, kind, extra);
+
+      if (rng() < 0.45) {
+        var childKind = kind === 'rock' && rng() < 0.65 ? 'rock' : 'ice';
+        var childExtra = { hp: 1 };
+        if (theme === 'belt' && childKind === 'rock') childExtra.belt = true;
+        if (childKind === 'ice') childExtra.ring = false;
+        addLaneHazard(
+          plan,
+          childKind,
+          centerS + cell.ds + range(rng, -3.2, 3.2),
+          laneX(cell.col) + range(rng, -0.85, 0.85),
+          laneY(cell.row) + range(rng, -0.68, 0.68),
+          range(rng, 0.32, 0.58),
+          childExtra
+        );
+      }
+    }
+  }
+
+  function addPlasmaLink(plan, rng, hazard, star, palette) {
+    var dx = hazard.x - star.x;
+    var dy = hazard.y - star.y;
+    var ds = hazard.s - star.s;
+    var length = Math.sqrt(dx * dx + dy * dy + ds * ds) || 1;
+    var start = {
+      x: star.x + dx / length * star.radius * 0.96,
+      y: star.y + dy / length * star.radius * 0.96,
+      s: star.s + ds / length * star.radius * 0.96
+    };
+    var starSide = star.x >= 0 ? 1 : -1;
+    addPlasmaTether(plan, rng, {
+      x: start.x,
+      y: start.y,
+      s: start.s,
+      bulgeX: starSide * range(rng, 1.6, 3.6),
+      bulgeY: range(rng, -2.4, 2.4),
+      bulgeS: range(rng, -7, 7)
+    }, {
+      x: hazard.x,
+      y: hazard.y,
+      s: hazard.s
+    }, palette);
+  }
+
+  function addPlasmaBarrierChunk(plan, rng, theme, centerS) {
+    var stars = [];
+    for (var i = 0; i < plan.bodies.length; i++) {
+      if (plan.bodies[i].kind === 'star') stars.push(plan.bodies[i]);
+    }
+
+    var cells = [];
+    var horizontal = rng() < 0.5;
+    if (rng() < 0.62) {
+      if (horizontal) {
+        var rBase = Math.floor(rng() * LANE_ROWS);
+        for (var c = 0; c < LANE_COLS; c++) {
+          cells.push({ col: c, row: rBase, ds: range(rng, -4, 4) });
+        }
+      } else {
+        var cBase = Math.floor(rng() * LANE_COLS);
+        for (var r = 0; r < LANE_ROWS; r++) {
+          cells.push({ col: cBase, row: r, ds: range(rng, -4, 4) });
+        }
+      }
+    } else {
+      var c0 = Math.floor(rng() * 2);
+      var r0 = Math.floor(rng() * 2);
+      for (var cc = c0; cc <= c0 + 1; cc++) {
+        for (var rr = r0; rr <= r0 + 1; rr++) {
+          if (rng() < 0.15) continue;
+          cells.push({ col: cc, row: rr, ds: range(rng, -4, 4) });
+        }
+      }
+    }
+
+    var placed = 0;
+    for (var k = 0; k < cells.length; k++) {
+      var cell = cells[k];
+      var radius = range(rng, 0.74, 0.94);
+      var star = stars.length ? stars[placed % stars.length] : null;
+      var palette = star ? (star.palette || 'sun') : 'sun';
+      var hazard = addLaneHazard(
+        plan,
+        'plasma',
+        centerS + cell.ds,
+        laneX(cell.col) + range(rng, -0.14, 0.14),
+        laneY(cell.row) + range(rng, -0.12, 0.12),
+        radius,
+        { hp: 0, palette: palette }
+      );
+      if (!hazard) continue;
+      placed++;
+      if (star) addPlasmaLink(plan, rng, hazard, star, palette);
+    }
+  }
+
+  /**
+   * 在 3×3 航道截面内生成一片斜切椭圆碎星群。
+   *
+   * 碎星群厚度保持较薄、横向铺满多条航道，并沿安全路径留出天然缺口；
+   * 全部石块可被舰炮击碎，与航道之外的装饰星带区分开。
+   */
+  function addLaneDebrisField(plan, rng, theme, centerS) {
+    var halfDepth = range(rng, 5.0, 8.2);
+    var slopeX = (rng() < 0.5 ? -1 : 1) * range(rng, 0.18, 0.34);
+    var slopeY = (rng() < 0.5 ? -1 : 1) * range(rng, 0.08, 0.16);
+    var rx = range(rng, 4.05, 4.55);
+    var ry = range(rng, 2.75, 3.25);
+    var roll = (rng() < 0.5 ? -1 : 1) * range(rng, 0.25, 0.7);
     var cosRoll = Math.cos(roll);
     var sinRoll = Math.sin(roll);
     var rocks = [];
 
-    function fieldBandS(x, y, lateral) {
-      return centerS + lateral +
-        slopeX * x +
-        slopeY * (y - ROUTE_Y);
+    function fieldS(x, y, lateral) {
+      return centerS + lateral + slopeX * x + slopeY * (y - ROUTE_Y);
     }
 
-    function ellipsePoint(radiusFraction, angle) {
-      var localX = Math.cos(angle) * majorRadius * radiusFraction;
-      var localY = Math.sin(angle) * minorRadius * radiusFraction;
-      return {
-        x: localX * cosRoll - localY * sinRoll,
-        y: ROUTE_Y + localX * sinRoll + localY * cosRoll
-      };
-    }
-
-    function insideField(x, y) {
-      var dx = x;
-      var dy = y - ROUTE_Y;
-      var localX = dx * cosRoll + dy * sinRoll;
-      var localY = -dx * sinRoll + dy * cosRoll;
-      var nx = localX / majorRadius;
-      var ny = localY / minorRadius;
-      return nx * nx + ny * ny <= 1;
-    }
-
-    function conflictsWithPickup(s, x, y, radius) {
-      for (var i = 0; i < plan.pickups.length; i++) {
-        var pickup = plan.pickups[i];
-        if (Math.abs(pickup.s - s) > radius + 2.0) continue;
-        var dx = pickup.x - x;
-        var dy = pickup.y - y;
-        if (dx * dx + dy * dy < (radius + 1.7) * (radius + 1.7)) return true;
-      }
-      return false;
-    }
-
-    function addRock(x, y, lateral, radius) {
-      if (!insideField(x, y)) return null;
-      if (lateral < -halfDepth || lateral > halfDepth) return null;
-
-      var s = fieldBandS(x, y, lateral);
-      if (s < plan.start + 42 || s > plan.end - 36) return null;
-      if (conflictsWithPickup(s, x, y, radius)) return null;
-
-      var rock = addHazard(plan, 'rock', s, x, y, radius, {
-        hp: 1,
-        field: true,
-        fieldStyle: theme,
-        phase: rng() * TAU
-      });
-      if (rock) rocks.push(rock);
-      return rock;
-    }
-
-    for (var anchorCol = 0; anchorCol < 5; anchorCol++) {
-      for (var anchorRow = 0; anchorRow < 2; anchorRow++) {
-        addRock(
-          -3.2 + anchorCol * 1.6 + range(rng, -0.1, 0.1),
-          0.15 + anchorRow * 1.7 + range(rng, -0.1, 0.1),
-          range(rng, -halfDepth + 0.8, halfDepth - 0.8),
-          range(rng, 0.9, 1.05)
-        );
-      }
-    }
-
-    var clusters = [];
-    var clusterTarget = 25;
-    var clusterAttempts = 0;
-    while (clusters.length < clusterTarget && clusterAttempts < 600) {
-      clusterAttempts++;
-      var clusterAngle = rng() * TAU;
-      var clusterRadius = Math.sqrt(rng()) * 0.88;
-      var clusterPoint = ellipsePoint(clusterRadius, clusterAngle);
+    var seeds = [];
+    var attempts = 0;
+    while (seeds.length < 20 && attempts < 420) {
+      attempts++;
+      var angle = rng() * TAU;
+      var radial = Math.sqrt(rng()) * 0.94;
+      var localX = Math.cos(angle) * rx * radial;
+      var localY = Math.sin(angle) * ry * radial;
+      var px = localX * cosRoll - localY * sinRoll;
+      var py = ROUTE_Y + localX * sinRoll + localY * cosRoll;
+      if (Math.abs(px) > CORRIDOR.halfW - 0.15) continue;
+      if (Math.abs(py - ROUTE_Y) > CORRIDOR.halfH - 0.15) continue;
       var tooClose = false;
-      for (var c = 0; c < clusters.length; c++) {
-        var clusterDx = clusterPoint.x - clusters[c].x;
-        var clusterDy = clusterPoint.y - clusters[c].y;
-        if (clusterDx * clusterDx + clusterDy * clusterDy < 3.7 * 3.7) {
+      for (var q = 0; q < seeds.length; q++) {
+        var sdx = seeds[q].x - px;
+        var sdy = seeds[q].y - py;
+        if (sdx * sdx + sdy * sdy < 1.35 * 1.35) {
           tooClose = true;
           break;
         }
       }
-      if (!tooClose) clusters.push(clusterPoint);
+      if (!tooClose) seeds.push({ x: px, y: py });
     }
 
-    var lateralSpread = Math.min(0.9, halfDepth * 0.2);
-    for (var ci = 0; ci < clusters.length; ci++) {
-      var clusterX = clusters[ci].x;
-      var clusterY = clusters[ci].y;
-      var clusterLateral = range(rng, -halfDepth + lateralSpread, halfDepth - lateralSpread);
-
-      addRock(
-        clusterX,
-        clusterY,
-        clusterLateral,
-        range(rng, 0.85, 1.08)
+    for (var i = 0; i < seeds.length; i++) {
+      var seed = seeds[i];
+      var big = rng() < 0.34;
+      var radius = big ? range(rng, 0.96, 1.22) : range(rng, 0.68, 0.98);
+      var lateral = range(rng, -halfDepth + 0.5, halfDepth - 0.5);
+      var rock = addLaneHazard(
+        plan,
+        'rock',
+        fieldS(seed.x, seed.y, lateral),
+        seed.x,
+        seed.y,
+        radius,
+        { hp: 1, field: true, fieldStyle: theme, phase: rng() * TAU }
       );
+      if (rock) rocks.push(rock);
 
-      var clusterRocks = 4 + Math.floor(rng() * 4);
-      for (var k = 0; k < clusterRocks; k++) {
-        addRock(
-          clusterX + range(rng, -1.5, 1.5),
-          clusterY + range(rng, -1.2, 1.2),
-          clusterLateral + range(rng, -lateralSpread, lateralSpread),
-          range(rng, 0.3, 0.66)
+      var childCount = 2 + Math.floor(rng() * 3);
+      for (var k = 0; k < childCount; k++) {
+        var cx = seed.x + range(rng, -1.25, 1.25);
+        var cy = seed.y + range(rng, -0.95, 0.95);
+        var child = addLaneHazard(
+          plan,
+          'rock',
+          fieldS(cx, cy, range(rng, -halfDepth + 0.3, halfDepth - 0.3)),
+          cx,
+          cy,
+          range(rng, 0.28, 0.62),
+          { hp: 1, field: true, fieldStyle: theme, phase: rng() * TAU }
         );
-      }
-    }
-
-    for (var i = 0; i < 12; i++) {
-      var scatterPoint = ellipsePoint(Math.sqrt(rng()) * 0.93, rng() * TAU);
-      addRock(
-        scatterPoint.x,
-        scatterPoint.y,
-        range(rng, -halfDepth + 0.4, halfDepth - 0.4),
-        range(rng, 0.3, 0.68)
-      );
-    }
-
-    var coverXMin = -CORRIDOR.halfW + 0.35;
-    var coverXMax = CORRIDOR.halfW - 0.35;
-    var coverYMin = ROUTE_Y - CORRIDOR.halfH + 0.35;
-    var coverYMax = ROUTE_Y + CORRIDOR.halfH - 0.35;
-    for (var gx = coverXMin; gx <= coverXMax + 0.001; gx += 0.65) {
-      for (var gy = coverYMin; gy <= coverYMax + 0.001; gy += 0.6) {
-        var covered = false;
-        for (var r = 0; r < rocks.length; r++) {
-          var rock = rocks[r];
-          var cover = rock.radius + FIELD_STATIC_CLEARANCE;
-          var dx = gx - rock.x;
-          var dy = gy - rock.y;
-          if (dx * dx + dy * dy <= cover * cover) {
-            covered = true;
-            break;
-          }
-        }
-        if (!covered) {
-          addRock(
-            gx + range(rng, -0.2, 0.2),
-            gy + range(rng, -0.2, 0.2),
-            range(rng, -halfDepth + 0.8, halfDepth - 0.8),
-            range(rng, 0.72, 0.92)
-          );
-        }
+        if (child) rocks.push(child);
       }
     }
 
@@ -514,6 +722,138 @@
       slopeY: slopeY,
       rockCount: rocks.length
     });
+  }
+
+  function buildLaneHazards(plan, rng, theme) {
+    var contentStart = plan.contentStart;
+    var contentEnd = plan.contentEnd;
+    var length = contentEnd - contentStart;
+    if (length < 60) return;
+
+    var fieldS = contentStart + range(rng, 40, Math.min(72, length * 0.34));
+    addLaneDebrisField(plan, rng, theme, fieldS);
+
+    var s = contentStart + range(rng, 16, 26);
+    while (s < contentEnd - 20) {
+      if (Math.abs(s - fieldS) > 36) {
+        if (rng() >= 0.12) {
+          if ((theme === 'binary' || theme === 'corona') && rng() < 0.58) {
+            addPlasmaBarrierChunk(plan, rng, theme, s);
+          } else {
+            addRockClusterChunk(plan, rng, theme, s);
+          }
+        }
+      }
+      s += range(rng, 68, 84);
+    }
+  }
+
+  function isPickupSpotFree(plan, s, x, y, spacing) {
+    for (var i = 0; i < plan.pickups.length; i++) {
+      var pickup = plan.pickups[i];
+      if (Math.abs(pickup.s - s) > spacing) continue;
+      var dx = pickup.x - x;
+      var dy = pickup.y - y;
+      if (dx * dx + dy * dy < spacing * spacing * 0.55) return false;
+    }
+    return true;
+  }
+
+  function addSideGemCluster(plan, rng, centerS) {
+    for (var attempt = 0; attempt < 10; attempt++) {
+      var col = Math.floor(rng() * LANE_COLS);
+      var row = Math.floor(rng() * LANE_ROWS);
+      var pathPoint = lanePathPointAt(plan, centerS);
+      var cx = laneX(col);
+      var cy = laneY(row);
+      if (Math.hypot(cx - pathPoint.x, cy - pathPoint.y) < 1.9) continue;
+
+      var offsets = [
+        { ds: -2.5, dx: 0, dy: 0 },
+        { ds: -0.45, dx: 0.34, dy: 0.22 },
+        { ds: 0.45, dx: -0.34, dy: 0.22 },
+        { ds: 2.5, dx: 0, dy: 0 }
+      ];
+      var points = [];
+      var clear = true;
+      for (var i = 0; i < offsets.length; i++) {
+        var s = centerS + offsets[i].ds;
+        var x = clampPickupX(cx + offsets[i].dx);
+        var y = clampPickupY(cy + offsets[i].dy);
+        if (!isPickupPointClear(plan, s, x, y) || !isPickupSpotFree(plan, s, x, y, 1.7)) {
+          clear = false;
+          break;
+        }
+        points.push({ s: s, x: x, y: y });
+      }
+      if (!clear) continue;
+      for (var k = 0; k < points.length; k++) {
+        addGem(plan, points[k].s, points[k].x, points[k].y);
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function addLanePowerup(plan, rng) {
+    var length = plan.contentEnd - plan.contentStart;
+    var desired = plan.contentStart + length * range(rng, 0.48, 0.68);
+    var attempt;
+    for (attempt = 0; attempt < 18; attempt++) {
+      var s = attempt < 12
+        ? desired + range(rng, -28, 28)
+        : plan.contentStart + range(rng, 18, Math.max(19, length - 18));
+      s = clamp(s, plan.contentStart + 10, plan.contentEnd - 10);
+      var point = lanePathPointAt(plan, s);
+      var x = clampPickupX(point.x + range(rng, -0.16, 0.16));
+      var y = clampPickupY(point.y + range(rng, -0.14, 0.14));
+      if (!isPickupPointClear(plan, s, x, y)) continue;
+      if (!isPickupSpotFree(plan, s, x, y, 2.4)) continue;
+      addPower(plan, s, x, y);
+      return true;
+    }
+
+    for (var i = 0; i < plan.lanePath.length; i++) {
+      var pt = plan.lanePath[i];
+      if (!isPickupPointClear(plan, pt.s, pt.x, pt.y)) continue;
+      for (var p = plan.pickups.length - 1; p >= 0; p--) {
+        var pickup = plan.pickups[p];
+        if (Math.abs(pickup.s - pt.s) < 2.5 &&
+            Math.hypot(pickup.x - pt.x, pickup.y - pt.y) < 2.2) {
+          plan.pickups.splice(p, 1);
+        }
+      }
+      addPower(plan, pt.s, pt.x, pt.y);
+      return true;
+    }
+    return false;
+  }
+
+  function buildLanePickups(plan, rng) {
+    var start = plan.contentStart + 6;
+    var end = plan.contentEnd - 6;
+    if (end <= start) return;
+
+    var s = start + range(rng, 0, 4);
+    var spacing = range(rng, 4.8, 5.5);
+    var index = 0;
+    while (s <= end) {
+      if (rng() < 0.9) {
+        var point = lanePathPointAt(plan, s);
+        var x = clampPickupX(point.x + range(rng, -0.22, 0.22));
+        var y = clampPickupY(point.y + range(rng, -0.2, 0.2));
+        if (isPickupPointClear(plan, s, x, y) && isPickupSpotFree(plan, s, x, y, 2.0)) {
+          addGem(plan, s, x, y);
+        }
+      }
+      if (index % 7 === 5 && s + 6 < end) {
+        addSideGemCluster(plan, rng, s + 4.5);
+      }
+      s += spacing + range(rng, -0.35, 0.45);
+      index++;
+    }
+
+    addLanePowerup(plan, rng);
   }
 
   function addNebula(plan, rng, palette) {
@@ -589,13 +929,6 @@
     var ringMid = radius * range(rng, 1.55, 1.85);
     var ringWidth = radius * range(rng, 0.12, 0.17);
 
-    var safeX = function (s) {
-      return Math.sin((s - centerS) * 0.062) * 2.05;
-    };
-    var safeY = function (s) {
-      return ROUTE_Y + Math.sin((s - centerS) * 0.05 + 0.4) * 0.9;
-    };
-
     var ringInstances = [];
 
     function buildBand(segmentCount, baseRadius, width, thickness) {
@@ -630,9 +963,7 @@
       }
     });
 
-    addPower(plan, centerS + 96, safeX(centerS + 96), safeY(centerS + 96));
     addNebula(plan, rng, 'cool');
-    return { safeX: safeX, safeY: safeY };
   }
 
   /* ------------------------------------------------------------------------
@@ -654,13 +985,6 @@
     var tilt = range(rng, 0.04, 0.12);
     var sinTilt = Math.sin(tilt);
     var cosTilt = Math.cos(tilt);
-
-    var safeX = function (s) {
-      return Math.sin((s - centerS) * 0.066) * 2.05;
-    };
-    var safeY = function (s) {
-      return ROUTE_Y + Math.sin((s - centerS) * 0.052 + 0.4) * 0.85;
-    };
 
     plan.bodies.push({
       kind: 'star',
@@ -684,9 +1008,7 @@
       var y = ROUTE_Y + ringRadius * Math.sin(theta) * sinTilt + range(rng, -0.3, 0.3);
       var s = centerS + ringRadius * Math.sin(theta) * cosTilt;
 
-      var dx = x - safeX(s);
-      var dy = y - safeY(s);
-      if (dx * dx + dy * dy < 2.15 * 2.15) continue;
+      if (Math.abs(x) < CORRIDOR.halfW && Math.abs(y - ROUTE_Y) < CORRIDOR.halfH) continue;
 
       var rockScale = range(rng, 0.22, 0.72);
       instances.push({
@@ -713,48 +1035,7 @@
       instances: instances
     });
 
-    var offsets = [-16, -7, 2, 10, 19];
-    for (var k = 0; k < offsets.length; k++) {
-      var sHazard = centerS + offsets[k];
-      var safe = safeX(sHazard);
-      var hazardSide = k % 2 === 0 ? -1 : 1;
-      var hazardRadius = range(rng, 0.58, 0.82);
-      var hazardX = safe + hazardSide * range(rng, 2.05, 2.65);
-
-      if (Math.abs(hazardX - safe) < hazardRadius + 1.05) {
-        hazardX = safe + hazardSide * (hazardRadius + 1.2);
-      }
-      hazardX = clamp(hazardX, -CORRIDOR.halfW + 0.2, CORRIDOR.halfW - 0.2);
-      if (Math.abs(hazardX - safe) < hazardRadius + 0.95) continue;
-
-      var hazardY = clamp(
-        ROUTE_Y + range(rng, -1.25, 1.25),
-        ROUTE_Y - CORRIDOR.halfH + 0.4,
-        ROUTE_Y + CORRIDOR.halfH - 0.4
-      );
-
-      addHazard(plan, 'rock', sHazard, hazardX, hazardY, hazardRadius, {
-        hp: 1,
-        tint: 'rock',
-        belt: true
-      });
-
-      if (rng() < 0.55) {
-        var secondX = safe - hazardSide * range(rng, 2.3, 3.0);
-        if (Math.abs(secondX) < CORRIDOR.halfW - 0.15 &&
-            Math.abs(secondX - safe) > 1.9) {
-          addHazard(plan, 'ice', sHazard + range(rng, -2.2, 2.2), secondX,
-            ROUTE_Y + range(rng, -1.1, 1.1), range(rng, 0.5, 0.68), {
-              hp: 1,
-              ring: false
-            });
-        }
-      }
-    }
-
-    addPower(plan, centerS + 102, safeX(centerS + 102), safeY(centerS + 102));
     addNebula(plan, rng, 'warm');
-    return { safeX: safeX, safeY: safeY };
   }
 
   /* ------------------------------------------------------------------------
@@ -775,13 +1056,6 @@
     var by = ROUTE_Y - range(rng, 11, 15);
     var sa = centerS - range(rng, 14, 20);
     var sb = centerS + range(rng, 14, 20);
-
-    var safeX = function (s) {
-      return Math.sin((s - centerS) * 0.06 + 0.35) * 2.0;
-    };
-    var safeY = function (s) {
-      return ROUTE_Y + Math.sin((s - centerS) * 0.05 + 0.7) * 0.85;
-    };
 
     plan.bodies.push({
       kind: 'star',
@@ -808,58 +1082,7 @@
       diskTilt: -0.42
     });
 
-    var offsets = [-38, -18, 2, 22, 42];
-    for (var k = 0; k < offsets.length; k++) {
-      var sHazard = centerS + offsets[k];
-      var safe = safeX(sHazard);
-      var fromA = k % 2 === 0;
-      var star = fromA ? { x: ax, y: ay, s: sa, r: radiusA } : { x: bx, y: by, s: sb, r: radiusB };
-      var starSide = star.x - safe >= 0 ? 1 : -1;
-      var hazardRadius = range(rng, 0.72, 0.9);
-      var hazardX = safe + starSide * range(rng, 2.45, 2.85);
-      hazardX = clamp(hazardX, -CORRIDOR.halfW + 0.15, CORRIDOR.halfW - 0.15);
-
-      if (Math.abs(hazardX - safe) < hazardRadius + 1.15) {
-        hazardX = safe - starSide * range(rng, 2.45, 2.85);
-        hazardX = clamp(hazardX, -CORRIDOR.halfW + 0.15, CORRIDOR.halfW - 0.15);
-      }
-      if (Math.abs(hazardX - safe) < hazardRadius + 1.0) continue;
-
-      var hazardY = clamp(
-        ROUTE_Y + range(rng, -1.05, 1.05),
-        ROUTE_Y - CORRIDOR.halfH + 0.35,
-        ROUTE_Y + CORRIDOR.halfH - 0.35
-      );
-      var palette = fromA ? 'ember' : 'ice';
-
-      addHazard(plan, 'plasma', sHazard, hazardX, hazardY, hazardRadius, {
-        hp: 0,
-        palette: palette
-      });
-
-      var dx = hazardX - star.x;
-      var dy = hazardY - star.y;
-      var ds = sHazard - star.s;
-      var length = Math.sqrt(dx * dx + dy * dy + ds * ds) || 1;
-      var start = {
-        x: star.x + dx / length * star.r * 0.96,
-        y: star.y + dy / length * star.r * 0.96,
-        s: star.s + ds / length * star.r * 0.96
-      };
-
-      addPlasmaTether(plan, rng, {
-        x: start.x,
-        y: start.y,
-        s: start.s,
-        bulgeX: starSide * range(rng, 1.8, 3.8),
-        bulgeY: fromA ? range(rng, 1.5, 3.5) : -range(rng, 1.5, 3.5),
-        bulgeS: range(rng, -7, 7)
-      }, { x: hazardX, y: hazardY, s: sHazard }, palette);
-    }
-
-    addPower(plan, centerS + 106, safeX(centerS + 106), safeY(centerS + 106));
     addNebula(plan, rng, 'violet');
-    return { safeX: safeX, safeY: safeY };
   }
 
   /* ------------------------------------------------------------------------
@@ -876,13 +1099,6 @@
     var starY = ROUTE_Y + range(rng, -2.6, 2.6);
     var centerS = plan.center + range(rng, -12, 12);
 
-    var safeX = function (s) {
-      return -side * 0.9 + Math.sin((s - centerS) * 0.062 + 0.4) * 2.0;
-    };
-    var safeY = function (s) {
-      return ROUTE_Y + Math.sin((s - centerS) * 0.05 + 1.1) * 0.85;
-    };
-
     plan.bodies.push({
       kind: 'star',
       s: centerS,
@@ -894,52 +1110,7 @@
       disk: false
     });
 
-    var offsets = [-44, -12, 22, 56];
-    for (var k = 0; k < offsets.length; k++) {
-      var sHazard = centerS + offsets[k];
-      var safe = safeX(sHazard);
-      var hazardRadius = range(rng, 0.72, 0.9);
-      var targetY = clamp(
-        safeY(sHazard) + (k % 2 === 0 ? 1 : -1) * range(rng, 1.0, 1.7),
-        ROUTE_Y - CORRIDOR.halfH + 0.35,
-        ROUTE_Y + CORRIDOR.halfH - 0.35
-      );
-      var targetX = side * range(rng, 1.25, 2.1);
-
-      if (Math.abs(targetX - safe) < hazardRadius + 1.15) {
-        targetX = side * (Math.abs(safe) + hazardRadius + 1.3);
-      }
-      targetX = clamp(targetX, -CORRIDOR.halfW + 0.2, CORRIDOR.halfW - 0.2);
-      if (Math.abs(targetX - safe) < hazardRadius + 1.0) continue;
-
-      addHazard(plan, 'plasma', sHazard, targetX, targetY, hazardRadius, {
-        hp: 0,
-        palette: 'sun'
-      });
-
-      var dx = targetX - starX;
-      var dy = targetY - starY;
-      var ds = sHazard - centerS;
-      var length = Math.sqrt(dx * dx + dy * dy + ds * ds) || 1;
-      var start = {
-        x: starX + dx / length * radius * 0.96,
-        y: starY + dy / length * radius * 0.96,
-        s: centerS + ds / length * radius * 0.96
-      };
-
-      addPlasmaTether(plan, rng, {
-        x: start.x,
-        y: start.y,
-        s: start.s,
-        bulgeX: side * range(rng, 2.5, 4.5),
-        bulgeY: range(rng, -2.5, 2.5),
-        bulgeS: range(rng, -10, 10)
-      }, { x: targetX, y: targetY, s: sHazard }, 'sun');
-    }
-
-    addPower(plan, centerS + 112, safeX(centerS + 112), safeY(centerS + 112));
     addNebula(plan, rng, 'warm');
-    return { safeX: safeX, safeY: safeY };
   }
 
   /* ------------------------------------------------------------------------
@@ -977,6 +1148,10 @@
     );
     var rng = makeRng(seed);
     var start = index * SECTOR_LENGTH;
+    var contentStart = options.contentStart !== undefined
+      ? options.contentStart
+      : start + NORMAL_CONTENT_START;
+    var contentEnd = start + SECTOR_LENGTH - SECTOR_CONTENT_END;
 
     var plan = {
       index: index,
@@ -993,6 +1168,9 @@
       start: start,
       end: start + SECTOR_LENGTH,
       center: start + SECTOR_LENGTH * 0.5,
+      contentStart: contentStart,
+      contentEnd: contentEnd,
+      lanePath: [],
       bodies: [],
       hazards: [],
       pickups: [],
@@ -1001,26 +1179,38 @@
     };
 
     if (!options.skipGate) addGate(plan);
+    buildLanePath(plan, rng);
 
-    var route;
-    if (theme === 'ringworld') route = buildRingworld(plan, rng);
-    else if (theme === 'belt') route = buildBelt(plan, rng);
-    else if (theme === 'binary') route = buildBinary(plan, rng);
-    else route = buildCorona(plan, rng);
+    if (theme === 'ringworld') buildRingworld(plan, rng);
+    else if (theme === 'belt') buildBelt(plan, rng);
+    else if (theme === 'binary') buildBinary(plan, rng);
+    else buildCorona(plan, rng);
 
-    addDebrisField(plan, rng, theme);
-    addGemTrail(plan, plan.start + 44, plan.end - 30, route.safeX, route.safeY, 5.4);
+    buildLaneHazards(plan, rng, theme);
+    buildLanePickups(plan, rng);
     return plan;
   }
 
   function createForkSector(index, runSeed) {
     var themes = forkThemes(index, runSeed);
+    var start = index * SECTOR_LENGTH;
+    var mergeStartS = start + FORK_MERGE_IN_START_OFFSET;
+    var mergeEndS = mergeStartS + FORK_MERGE_IN_LEN;
+    var splitS = mergeEndS + FORK_APPROACH_LEN;
+    var ringS = splitS + FORK_BRANCH_LEN;
+    var expandEndS = ringS + FORK_EXPAND_LEN;
+    var contentStart = expandEndS + FORK_CONTENT_CLEARANCE;
+    var forkRng = makeRng(
+      hashSeed((runSeed | 0) ^ Math.imul(index + 1, 0x2c1b3c6d) ^ 0x5bd1e995)
+    );
+    var centerMergeSide = forkRng() < 0.5 ? -1 : 1;
     var left = createSector(index, runSeed, {
       theme: themes.left,
       branchSide: 'left',
       isFork: true,
       skipGate: true,
-      nameSalt: 17
+      nameSalt: 17,
+      contentStart: contentStart
     });
     var rightSalt = 43;
     var right = createSector(index, runSeed, {
@@ -1028,7 +1218,8 @@
       branchSide: 'right',
       isFork: true,
       skipGate: true,
-      nameSalt: rightSalt
+      nameSalt: rightSalt,
+      contentStart: contentStart
     });
     var guard = 0;
     while (right.name === left.name && guard < 8) {
@@ -1038,18 +1229,25 @@
         branchSide: 'right',
         isFork: true,
         skipGate: true,
-        nameSalt: rightSalt
+        nameSalt: rightSalt,
+        contentStart: contentStart
       });
       guard++;
     }
 
-    var start = index * SECTOR_LENGTH;
     return {
       index: index,
       start: start,
       end: start + SECTOR_LENGTH,
       center: start + SECTOR_LENGTH * 0.5,
-      decisionS: start + FORK_DECISION_OFFSET,
+      mergeStartS: mergeStartS,
+      mergeEndS: mergeEndS,
+      splitS: splitS,
+      decisionS: splitS,
+      ringS: ringS,
+      expandEndS: expandEndS,
+      contentStart: contentStart,
+      centerMergeSide: centerMergeSide,
       left: left,
       right: right
     };
@@ -1059,12 +1257,24 @@
     TAU: TAU,
     ROUTE_Y: ROUTE_Y,
     CORRIDOR: CORRIDOR,
+    LANE_COLS: LANE_COLS,
+    LANE_ROWS: LANE_ROWS,
+    LANE_X: LANE_X,
+    LANE_Y: LANE_Y,
+    SHIP_RADIUS: SHIP_RADIUS,
     SECTOR_LENGTH: SECTOR_LENGTH,
     GATE_OFFSET: GATE_OFFSET,
     FORK_INTERVAL: FORK_INTERVAL,
-    FORK_DECISION_OFFSET: FORK_DECISION_OFFSET,
-    FIELD_CENTER_OFFSET_MIN: FIELD_CENTER_OFFSET_MIN,
-    FIELD_CENTER_OFFSET_MAX: FIELD_CENTER_OFFSET_MAX,
+    FORK_MERGE_IN_START_OFFSET: FORK_MERGE_IN_START_OFFSET,
+    FORK_MERGE_IN_LEN: FORK_MERGE_IN_LEN,
+    FORK_APPROACH_LEN: FORK_APPROACH_LEN,
+    FORK_BRANCH_LEN: FORK_BRANCH_LEN,
+    FORK_EXPAND_LEN: FORK_EXPAND_LEN,
+    FORK_CONTENT_CLEARANCE: FORK_CONTENT_CLEARANCE,
+    FORK_APPROACH_COL_X: FORK_APPROACH_COL_X,
+    FORK_BRANCH_X: FORK_BRANCH_X,
+    FORK_PORTAL_RADIUS: FORK_PORTAL_RADIUS,
+    FORK_RETIRE_MARGIN: FORK_RETIRE_MARGIN,
     TIER_THRESHOLDS: TIER_THRESHOLDS,
     THEMES: THEMES,
     THEME_INFO: THEME_INFO,
