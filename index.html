@@ -15,12 +15,12 @@
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
-  <link rel="manifest" href="manifest.webmanifest?v=49">
+  <link rel="manifest" href="manifest.webmanifest?v=54">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="css/style.css?v=49">
+  <link rel="stylesheet" href="css/style.css?v=54">
 </head>
 <body data-mode="loading">
 
@@ -53,6 +53,7 @@
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/></symbol>
 </svg>
 
 <div id="app" class="app">
@@ -176,6 +177,18 @@
   </button>
 
   <div id="floatLayer" class="float-layer" aria-hidden="true"></div>
+  <div id="forkLayer" class="fork-layer is-hidden" aria-live="polite">
+    <div id="forkChoiceLeft" class="fork-choice fork-choice--left">
+      <span class="fork-choice__side"><span aria-hidden="true">←</span> <span data-i18n="fork.left">左航道</span></span>
+      <b id="forkLeftName" class="fork-choice__name">AB123</b>
+      <span id="forkLeftTheme" class="fork-choice__theme">环行星系</span>
+    </div>
+    <div id="forkChoiceRight" class="fork-choice fork-choice--right">
+      <span class="fork-choice__side"><span data-i18n="fork.right">右航道</span> <span aria-hidden="true">→</span></span>
+      <b id="forkRightName" class="fork-choice__name">CD456</b>
+      <span id="forkRightTheme" class="fork-choice__theme">双星引力廊</span>
+    </div>
+  </div>
 
   <!-- Start screen -->
   <main id="startScreen" class="overlay start-screen" aria-labelledby="gameTitle">
@@ -366,6 +379,22 @@
         </div>
       </div>
 
+      <div class="route-card" id="routeCard">
+        <div class="route-card__head">
+          <div class="route-card__heading">
+            <span class="route-card__eyebrow" data-i18n="over.routeMap">航行轨迹</span>
+            <b class="route-card__title" data-i18n="over.routeMapTitle">星际路线图</b>
+          </div>
+          <span class="route-card__stamp" aria-hidden="true">STAR RUSH // ROUTE</span>
+        </div>
+        <canvas id="routeMapCanvas" class="route-map-canvas" width="1200" height="540" aria-label="航行轨迹图：沿途星球与航线" data-i18n-aria="over.routeAria"></canvas>
+        <div class="route-card__legend">
+          <span><i class="route-legend-dot route-legend-dot--trail"></i><span data-i18n="over.routeLegend">实际航迹</span></span>
+          <span><i class="route-legend-dot route-legend-dot--body"></i><span data-i18n="over.routePlanets">沿途星体</span></span>
+          <span id="routeSummaryText" class="route-card__summary"></span>
+        </div>
+      </div>
+
       <div class="modal__actions">
         <button id="retryBtn" class="btn btn--primary btn--wide" type="button">
           <span class="btn__icon"><svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg></span>
@@ -377,9 +406,14 @@
             </small>
           </span>
         </button>
-        <button id="overHomeBtn" class="btn btn--ghost btn--wide" type="button">
-          <svg class="icon" aria-hidden="true"><use href="#i-home"/></svg><span data-i18n="over.home">返回主界面</span>
-        </button>
+        <div class="modal__actions-row">
+          <button id="shareRouteBtn" class="btn btn--share" type="button" aria-label="分享星图" title="分享星图" data-i18n-aria="over.share" data-i18n-title="over.share">
+            <svg class="icon" aria-hidden="true"><use href="#i-share"/></svg><span data-i18n="over.share">分享路线</span>
+          </button>
+          <button id="overHomeBtn" class="btn btn--ghost" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-home"/></svg><span data-i18n="over.home">返回主界面</span>
+          </button>
+        </div>
       </div>
     </div>
   </section>
@@ -403,9 +437,9 @@
 </noscript>
 
 <!-- 本地依赖保证 PWA 离线启动 -->
-<script src="vendor/three.min.js?v=49"></script>
-<script src="js/audio.js?v=49"></script>
-<script src="js/patterns.js?v=49"></script>
-<script src="js/game.js?v=49"></script>
+<script src="vendor/three.min.js?v=54"></script>
+<script src="js/audio.js?v=54"></script>
+<script src="js/patterns.js?v=54"></script>
+<script src="js/game.js?v=54"></script>
 </body>
 </html>

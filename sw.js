@@ -6,16 +6,16 @@
 
 'use strict';
 
-var CACHE_NAME = 'xingji-kuangbiao-v49';
+var CACHE_NAME = 'xingji-kuangbiao-v54';
 var CORE_ASSETS = [
   './',
   './index.html',
-  './css/style.css?v=49',
-  './js/audio.js?v=49',
-  './js/patterns.js?v=49',
-  './js/game.js?v=49',
-  './vendor/three.min.js?v=49',
-  './manifest.webmanifest?v=49',
+  './css/style.css?v=54',
+  './js/audio.js?v=54',
+  './js/patterns.js?v=54',
+  './js/game.js?v=54',
+  './vendor/three.min.js?v=54',
+  './manifest.webmanifest?v=54',
   './assets/favicon.svg',
   './assets/icons/favicon-32.png',
   './assets/icons/apple-touch-icon.png',
@@ -55,6 +55,25 @@ self.addEventListener('fetch', function (event) {
   var url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  if (request.mode === 'navigate' || request.destination === 'document') {
+    event.respondWith(
+      fetch(request).then(function (response) {
+        if (response && response.status === 200) {
+          var copy = response.clone();
+          caches.open(CACHE_NAME).then(function (cache) {
+            cache.put(request, copy);
+          });
+        }
+        return response;
+      }).catch(function () {
+        return caches.match(request).then(function (cached) {
+          return cached || caches.match('./index.html');
+        });
+      })
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(request, { ignoreSearch: true }).then(function (cached) {
       if (cached) return cached;
@@ -68,9 +87,6 @@ self.addEventListener('fetch', function (event) {
         }
         return response;
       }).catch(function () {
-        if (request.mode === 'navigate') {
-          return caches.match('./index.html');
-        }
         throw new Error('offline');
       });
     })

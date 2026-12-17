@@ -19,6 +19,9 @@
   var SECTOR_LENGTH = 480;
   var GATE_OFFSET = 18;
   var GATE_CLEARANCE = 34;
+  var FORK_INTERVAL = 4;
+  var FORK_DECISION_OFFSET = 48;
+  var SECTOR_NAME_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
   var CELESTIAL_BODY_SCALE = 5;
   var FIELD_CENTER_OFFSET_MIN = 110;
   var FIELD_CENTER_OFFSET_MAX = 128;
@@ -140,18 +143,82 @@
     return tier;
   }
 
-  function sectorTheme(index) {
-    return THEMES[((index % THEMES.length) + THEMES.length) % THEMES.length];
+  function shuffledThemes(seed) {
+    var rng = makeRng(seed);
+    var bag = THEMES.slice();
+    for (var i = bag.length - 1; i > 0; i--) {
+      var j = Math.floor(rng() * (i + 1));
+      var tmp = bag[i];
+      bag[i] = bag[j];
+      bag[j] = tmp;
+    }
+    return bag;
   }
 
-  function sectorTitle(index, lang) {
-    var info = THEME_INFO[sectorTheme(index)];
+  function themeBlockSeed(block, runSeed) {
+    return hashSeed(
+      (runSeed | 0) ^
+      Math.imul(block + 1, 0x85ebca6b) ^
+      0x27d4eb2f
+    );
+  }
+
+  function themeBlock(block, runSeed) {
+    var safeBlock = Math.max(0, block | 0);
+    var bag = shuffledThemes(themeBlockSeed(safeBlock, runSeed));
+    if (safeBlock > 0) {
+      var previous = shuffledThemes(themeBlockSeed(safeBlock - 1, runSeed));
+      var previousLast = previous[THEMES.length - 1];
+      if (bag[0] === previousLast) {
+        var swapIndex = bag[1] !== previousLast ? 1 : 2;
+        var tmp = bag[0];
+        bag[0] = bag[swapIndex];
+        bag[swapIndex] = tmp;
+      }
+    }
+    return bag;
+  }
+
+  function sectorTheme(index, runSeed) {
+    var safeIndex = Math.max(0, index | 0);
+    var block = Math.floor(safeIndex / THEMES.length);
+    var offset = safeIndex % THEMES.length;
+    return themeBlock(block, runSeed | 0)[offset];
+  }
+
+  function makeSectorName(index, runSeed, salt) {
+    var seed = hashSeed(
+      (runSeed | 0) ^
+      Math.imul((index | 0) + 1, 0x27d4eb2f) ^
+      Math.imul((salt | 0) + 1, 0x165667b1)
+    );
+    var rng = makeRng(seed);
+    var letterCount = rng() < 0.35 ? 1 : 2;
+    var digitCount = rng() < 0.55 ? 2 : 3;
+    var letters = '';
+    for (var i = 0; i < letterCount; i++) {
+      letters += SECTOR_NAME_LETTERS[Math.floor(rng() * SECTOR_NAME_LETTERS.length)];
+    }
+    var min = digitCount === 2 ? 10 : 100;
+    var max = digitCount === 2 ? 100 : 1000;
+    return letters + String(min + Math.floor(rng() * (max - min)));
+  }
+
+  function sectorTitle(index, lang, runSeed) {
+    var info = THEME_INFO[sectorTheme(index, runSeed)];
     return lang === 'en' ? info.nameEn : info.name;
   }
 
-  function sectorSubtitle(index, lang) {
-    var info = THEME_INFO[sectorTheme(index)];
+  function sectorSubtitle(index, lang, runSeed) {
+    var info = THEME_INFO[sectorTheme(index, runSeed)];
     return lang === 'en' ? info.subtitleEn : info.subtitle;
+  }
+
+  function isForkSector(index, runSeed) {
+    var safeIndex = index | 0;
+    if (safeIndex < 1) return false;
+    var phase = 1 + (hashSeed((runSeed | 0) ^ 0x51f15e) % (FORK_INTERVAL - 1));
+    return (safeIndex + phase) % FORK_INTERVAL === 0;
   }
 
   function sectorCode(index) {
@@ -879,22 +946,50 @@
      星区生成入口
      ------------------------------------------------------------------------ */
 
-  function createSector(index, runSeed) {
-    var theme = sectorTheme(index);
+  function forkThemes(index, runSeed) {
+    var base = sectorTheme(index, runSeed);
+    var previous = index > 0 ? sectorTheme(index - 1, runSeed) : null;
+    var rng = makeRng(hashSeed((runSeed | 0) ^ Math.imul(index + 1, 0x7f4a7c15)));
+    var candidates = [];
+    var i;
+    for (i = 0; i < THEMES.length; i++) {
+      if (THEMES[i] !== base && THEMES[i] !== previous) candidates.push(THEMES[i]);
+    }
+    if (!candidates.length) {
+      for (i = 0; i < THEMES.length; i++) {
+        if (THEMES[i] !== base) candidates.push(THEMES[i]);
+      }
+    }
+    var second = candidates[Math.floor(rng() * candidates.length)];
+    if (rng() < 0.5) return { left: base, right: second };
+    return { left: second, right: base };
+  }
+
+  function createSector(index, runSeed, options) {
+    options = options || {};
+    var theme = options.theme || sectorTheme(index, runSeed);
     var info = THEME_INFO[theme];
-    var seed = hashSeed((runSeed | 0) ^ Math.imul(index + 1, 0x9e3779b1));
+    var nameSalt = options.nameSalt || 0;
+    var seed = hashSeed(
+      (runSeed | 0) ^
+      Math.imul(index + 1, 0x9e3779b1) ^
+      Math.imul(nameSalt + 1, 0x85ebca6b)
+    );
     var rng = makeRng(seed);
     var start = index * SECTOR_LENGTH;
 
     var plan = {
       index: index,
       theme: theme,
-      name: info.name,
-      nameEn: info.nameEn,
+      name: makeSectorName(index, runSeed, nameSalt),
+      themeName: info.name,
+      themeNameEn: info.nameEn,
       code: info.code,
       subtitle: info.subtitle,
       subtitleEn: info.subtitleEn,
       accent: info.accent,
+      branchSide: options.branchSide || null,
+      fork: !!options.isFork,
       start: start,
       end: start + SECTOR_LENGTH,
       center: start + SECTOR_LENGTH * 0.5,
@@ -905,7 +1000,7 @@
       powerCount: 0
     };
 
-    addGate(plan);
+    if (!options.skipGate) addGate(plan);
 
     var route;
     if (theme === 'ringworld') route = buildRingworld(plan, rng);
@@ -918,12 +1013,56 @@
     return plan;
   }
 
+  function createForkSector(index, runSeed) {
+    var themes = forkThemes(index, runSeed);
+    var left = createSector(index, runSeed, {
+      theme: themes.left,
+      branchSide: 'left',
+      isFork: true,
+      skipGate: true,
+      nameSalt: 17
+    });
+    var rightSalt = 43;
+    var right = createSector(index, runSeed, {
+      theme: themes.right,
+      branchSide: 'right',
+      isFork: true,
+      skipGate: true,
+      nameSalt: rightSalt
+    });
+    var guard = 0;
+    while (right.name === left.name && guard < 8) {
+      rightSalt += 31;
+      right = createSector(index, runSeed, {
+        theme: themes.right,
+        branchSide: 'right',
+        isFork: true,
+        skipGate: true,
+        nameSalt: rightSalt
+      });
+      guard++;
+    }
+
+    var start = index * SECTOR_LENGTH;
+    return {
+      index: index,
+      start: start,
+      end: start + SECTOR_LENGTH,
+      center: start + SECTOR_LENGTH * 0.5,
+      decisionS: start + FORK_DECISION_OFFSET,
+      left: left,
+      right: right
+    };
+  }
+
   global.AstroPatterns = {
     TAU: TAU,
     ROUTE_Y: ROUTE_Y,
     CORRIDOR: CORRIDOR,
     SECTOR_LENGTH: SECTOR_LENGTH,
     GATE_OFFSET: GATE_OFFSET,
+    FORK_INTERVAL: FORK_INTERVAL,
+    FORK_DECISION_OFFSET: FORK_DECISION_OFFSET,
     FIELD_CENTER_OFFSET_MIN: FIELD_CENTER_OFFSET_MIN,
     FIELD_CENTER_OFFSET_MAX: FIELD_CENTER_OFFSET_MAX,
     TIER_THRESHOLDS: TIER_THRESHOLDS,
@@ -935,9 +1074,12 @@
     routeYPrime: routeYPrime,
     tierForDistance: tierForDistance,
     sectorTheme: sectorTheme,
+    sectorName: makeSectorName,
     sectorTitle: sectorTitle,
     sectorSubtitle: sectorSubtitle,
     sectorCode: sectorCode,
+    isForkSector: isForkSector,
+    createForkSector: createForkSector,
     sectorIndexAt: function (distance) {
       return Math.max(0, Math.floor(distance / SECTOR_LENGTH));
     },

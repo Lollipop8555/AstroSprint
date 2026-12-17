@@ -134,6 +134,33 @@
       'over.restart': '一键重开',
       'over.tapRetry': '一键重开',
       'over.home': '返回主界面',
+      'over.routeMap': '航行轨迹',
+      'over.routeMapTitle': '星际路线图',
+      'over.share': '分享路线',
+      'over.routeAria': '航行轨迹图：沿途星球与航线',
+      'over.routeLegend': '实际航迹',
+      'over.routePlanets': '沿途星体',
+      'over.routeSummary': '{distance}m · {score} 分 · {sectors} 个星区',
+      'over.routeSummaryOne': '{distance}m · {score} 分 · 1 个星区',
+      'over.branchLeft': '左航道',
+      'over.branchRight': '右航道',
+      'fork.left': '左航道',
+      'fork.right': '右航道',
+      'fork.leftShort': '左航道',
+      'fork.rightShort': '右航道',
+      'share.title': '星际狂飙 · 航行轨迹',
+      'share.text': '我在《星际狂飙》飞了 {distance}m，拿下 {score} 分，穿越 {sectors} 个星区：{route}',
+      'share.textOne': '我在《星际狂飙》飞了 {distance}m，拿下 {score} 分，穿越 1 个星区：{route}',
+      'share.savedTitle': '路线图已生成',
+      'share.savedSub': '图片已保存，分享文案已复制',
+      'share.failedTitle': '分享未完成',
+      'share.failedSub': '请重试或检查浏览器分享权限',
+      'map.start': '起点',
+      'map.finish': '终点',
+      'map.distance': '里程',
+      'map.score': '积分',
+      'map.sectors': '星区',
+      'map.route': '航迹',
       'loader.loading': '正在绘制星图航线…',
       'fatal.missingLibs': '3D 引擎加载失败。请检查网络连接后刷新页面，或确认 vendor/three.min.js 存在。',
       'fatal.initPrefix': '无法启动 3D 引擎：',
@@ -251,6 +278,33 @@
       'over.restart': 'to retry',
       'over.tapRetry': 'Tap to retry',
       'over.home': 'Main Menu',
+      'over.routeMap': 'FLIGHT TRAIL',
+      'over.routeMapTitle': 'Star Route Map',
+      'over.share': 'Share Route',
+      'over.routeAria': 'Flight route map with visited planets and trail',
+      'over.routeLegend': 'Flight trail',
+      'over.routePlanets': 'Visited bodies',
+      'over.routeSummary': '{distance}m · {score} pts · {sectors} sectors',
+      'over.routeSummaryOne': '{distance}m · {score} pts · 1 sector',
+      'over.branchLeft': 'Left lane',
+      'over.branchRight': 'Right lane',
+      'fork.left': 'Left Lane',
+      'fork.right': 'Right Lane',
+      'fork.leftShort': 'Left',
+      'fork.rightShort': 'Right',
+      'share.title': 'Star Rush · Flight Route',
+      'share.text': 'I flew {distance}m in Star Rush, scored {score} pts, and crossed {sectors} sectors: {route}',
+      'share.textOne': 'I flew {distance}m in Star Rush, scored {score} pts, and crossed 1 sector: {route}',
+      'share.savedTitle': 'Route map saved',
+      'share.savedSub': 'Image downloaded and caption copied',
+      'share.failedTitle': 'Share failed',
+      'share.failedSub': 'Please retry or check browser share permissions',
+      'map.start': 'START',
+      'map.finish': 'FINISH',
+      'map.distance': 'DISTANCE',
+      'map.score': 'SCORE',
+      'map.sectors': 'SECTORS',
+      'map.route': 'ROUTE',
       'loader.loading': 'Charting the star route…',
       'fatal.missingLibs': 'Failed to load the 3D engine. Please refresh the page or check that vendor/three.min.js exists.',
       'fatal.initPrefix': 'Failed to start the 3D engine: ',
@@ -336,10 +390,25 @@
 
     updateMuteUi();
     if (run) {
-      run.sectorName = Patterns.sectorTitle(run.sectorIndex, currentLang);
+      if (world.pendingFork) refreshForkLabels(world.pendingFork);
+      if (run.sectorThemeKey) {
+        run.sectorThemeName = themeNameByKey(run.sectorThemeKey);
+        if (dom.sectorName) dom.sectorName.title = run.sectorThemeName;
+      }
       hudCache = {};
       updateHud(true);
       updatePowerupHud(true);
+      if (mode === 'over' && dom.routeMapCanvas) {
+        if (dom.routeSummaryText && run.sectorHistory) {
+          var summaryKey = run.sectorHistory.length === 1 ? 'over.routeSummaryOne' : 'over.routeSummary';
+          dom.routeSummaryText.textContent = t(summaryKey, {
+            distance: formatInt(Math.floor(run.distance)),
+            score: formatInt(Math.floor(run.score)),
+            sectors: run.sectorHistory.length
+          });
+        }
+        renderRouteMap();
+      }
     } else if (dom.sectorName) {
       dom.sectorName.textContent = t('hud.sectorIdle');
     }
@@ -389,6 +458,13 @@
     dom.joystickKnob = byId('joystickKnob');
     dom.fireBtn = byId('fireBtn');
     dom.floatLayer = byId('floatLayer');
+    dom.forkLayer = byId('forkLayer');
+    dom.forkLeft = byId('forkChoiceLeft');
+    dom.forkRight = byId('forkChoiceRight');
+    dom.forkLeftName = byId('forkLeftName');
+    dom.forkLeftTheme = byId('forkLeftTheme');
+    dom.forkRightName = byId('forkRightName');
+    dom.forkRightTheme = byId('forkRightTheme');
     dom.startScreen = byId('startScreen');
     dom.startBtn = byId('startBtn');
     dom.controlPanel = byId('controlPanel');
@@ -417,6 +493,9 @@
     dom.overTier = byId('overTier');
     dom.overBest = byId('overBest');
     dom.recordBadge = byId('recordBadge');
+    dom.routeMapCanvas = byId('routeMapCanvas');
+    dom.routeSummaryText = byId('routeSummaryText');
+    dom.shareRouteBtn = byId('shareRouteBtn');
     dom.retryBtn = byId('retryBtn');
     dom.overHomeBtn = byId('overHomeBtn');
     dom.warpFx = byId('warpFx');
@@ -456,6 +535,19 @@
   var FIELD_CANNON_REACH = 26.0;
   var DECOR_CANNON_RANGE = 120.0;
   var CANNON_COOLDOWN = 0.18;
+  var CANNON_IMPACT_MARGIN = 0.03;
+  var CANNON_FORWARD_CONE = 0.55;
+
+  var FORK_LANE_SPREAD = 4.8;
+  var FORK_PORTAL_AHEAD = 24;
+  var FORK_APPROACH_LEN = 20;
+  var FORK_TURN_HOLD = 20;
+  var FORK_TURN_PEAK = 3.0;
+  var FORK_TURN_END = 132;
+  var FORK_RETIRE_MARGIN = 30;
+  var FORK_BRANCH_DASH_COUNT = 14;
+  var FORK_PORTAL_SCALE = 2.0;
+  var FORK_PREVIEW_SCALE = 1.1;
 
   var START_SPEED = 18.0;
   var MAX_SPEED = 46.0;
@@ -535,7 +627,14 @@
 
   var player = null;
   var menu = { x: 0, y: BASE_Y, dist: 0, time: 0 };
-  var world = { seed: MENU_SEED, records: [], nextIndex: 0 };
+  var world = {
+    seed: MENU_SEED,
+    records: [],
+    nextIndex: 0,
+    pendingFork: null,
+    retiringForks: [],
+    forkTurn: null
+  };
 
   var bursts = [];
   var shockwaves = [];
@@ -579,6 +678,11 @@
 
   function damp(current, target, lambda, dt) {
     return current + (target - current) * (1 - Math.exp(-lambda * dt));
+  }
+
+  function smoothstep01(value) {
+    var t = clamp(value, 0, 1);
+    return t * t * (3 - 2 * t);
   }
 
   function padScore(value) {
@@ -634,9 +738,55 @@
     return run ? run.distance : menu.dist;
   }
 
+  /**
+   * 岔路选择后的临时航道偏移。
+   *
+   * 选择瞬间偏移为 0，经过分流门时达到峰值，再平滑回归主航道。
+   * 相机、飞船姿态、引导线和分支内障碍物统一使用该偏移，避免
+   * 岔路切换时出现视角跳变或场景硬切。
+   */
+  function forkTurnOffsetX(s) {
+    var turn = world.forkTurn;
+    if (!turn) return 0;
+    var u = s - turn.decisionS;
+    if (u <= 0 || u >= turn.duration) return 0;
+    var rampIn = smoothstep01(u / turn.portalAhead);
+    var rampOut = 1 - smoothstep01((u - turn.portalAhead - turn.hold) / turn.fadeLength);
+    return turn.sign * turn.peak * rampIn * rampOut;
+  }
+
+  function viewRouteX(s) {
+    return Patterns.routeX(s) + forkTurnOffsetX(s);
+  }
+
+  function viewRouteXPrime(s) {
+    var eps = 0.5;
+    return (viewRouteX(s + eps) - viewRouteX(s - eps)) / (eps * 2);
+  }
+
+  function isInForkTurn(s) {
+    var turn = world.forkTurn;
+    return !!(turn && s > turn.decisionS - 1 && s < turn.decisionS + turn.duration + 1);
+  }
+
+  function isInForkMouth(s) {
+    var fork = world.pendingFork;
+    if (fork && s >= fork.decisionS - FORK_APPROACH_LEN && s <= fork.decisionS + FORK_PORTAL_AHEAD) {
+      return true;
+    }
+    for (var i = 0; i < world.retiringForks.length; i++) {
+      var retiring = world.retiringForks[i];
+      if (s >= retiring.decisionS - FORK_APPROACH_LEN &&
+          s <= retiring.decisionS + FORK_PORTAL_AHEAD) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   function curveX(z, p) {
     if (p === undefined) p = getRouteDistance();
-    return Patterns.routeX(p - z) - Patterns.routeX(p);
+    return viewRouteX(p - z) - viewRouteX(p);
   }
 
   function curveY(z, p) {
@@ -645,7 +795,7 @@
   }
 
   function pathYawAt(s) {
-    return -Math.atan(Patterns.routeXPrime(s));
+    return -Math.atan(viewRouteXPrime(s));
   }
 
   function pathPitchAt(s) {
@@ -1497,7 +1647,7 @@
     menu.x = 0;
     menu.y = BASE_Y;
     menu.dist = 0;
-    syncSectors(menu.dist);
+    syncSectors(menu.dist, false);
 
     setMode('menu');
     updateCamera(12, 0);
@@ -1736,7 +1886,7 @@
 
   function refreshGuideItem(item, p) {
     var w = p - item.z;
-    item.routeX = Patterns.routeX(w);
+    item.routeX = viewRouteX(w);
     item.routeY = Patterns.routeY(w);
     item.pitch = pathPitchAt(w);
     item.yaw = pathYawAt(w);
@@ -1759,7 +1909,7 @@
     if (!guide.dummy) return;
 
     var p = getRouteDistance();
-    var pX = Patterns.routeX(p);
+    var pX = viewRouteX(p);
     var pY = Patterns.routeY(p);
     var i;
 
@@ -1768,8 +1918,13 @@
       centerDash.z += dz;
       var centerWrapped = centerDash.z > 16;
       if (centerWrapped) centerDash.z -= GUIDE_RANGE;
-      if (force || centerWrapped) refreshGuideItem(centerDash, p);
-      setGuideInstance(guide.center, centerDash, centerDash.index, pX, pY, 1);
+      var centerW = p - centerDash.z;
+      if (force || centerWrapped || isInForkTurn(centerW)) refreshGuideItem(centerDash, p);
+      if (isInForkMouth(centerW)) {
+        guide.center.setMatrixAt(centerDash.index, HIDDEN_MATRIX);
+      } else {
+        setGuideInstance(guide.center, centerDash, centerDash.index, pX, pY, 1);
+      }
     }
     guide.center.instanceMatrix.needsUpdate = true;
 
@@ -1779,8 +1934,13 @@
       edgeDash.z += dz;
       var edgeWrapped = edgeDash.z > 16;
       if (edgeWrapped) edgeDash.z -= edgeRange;
-      if (force || edgeWrapped) refreshGuideItem(edgeDash, p);
-      setGuideInstance(guide.edges, edgeDash, edgeDash.index, pX, pY, 1);
+      var edgeW = p - edgeDash.z;
+      if (force || edgeWrapped || isInForkTurn(edgeW)) refreshGuideItem(edgeDash, p);
+      if (isInForkMouth(edgeW)) {
+        guide.edges.setMatrixAt(edgeDash.index, HIDDEN_MATRIX);
+      } else {
+        setGuideInstance(guide.edges, edgeDash, edgeDash.index, pX, pY, 1);
+      }
     }
     guide.edges.instanceMatrix.needsUpdate = true;
 
@@ -1790,8 +1950,13 @@
       arrow.z += dz;
       var arrowWrapped = arrow.z > 16;
       if (arrowWrapped) arrow.z -= arrowRange;
-      if (force || arrowWrapped) refreshGuideItem(arrow, p);
-      setGuideInstance(guide.arrows, arrow, arrow.index, pX, pY, 1);
+      var arrowW = p - arrow.z;
+      if (force || arrowWrapped || isInForkTurn(arrowW)) refreshGuideItem(arrow, p);
+      if (isInForkMouth(arrowW)) {
+        guide.arrows.setMatrixAt(arrow.index, HIDDEN_MATRIX);
+      } else {
+        setGuideInstance(guide.arrows, arrow, arrow.index, pX, pY, 1);
+      }
     }
     guide.arrows.instanceMatrix.needsUpdate = true;
   }
@@ -1830,7 +1995,7 @@
     if (!dustPositions) return;
 
     var p = getRouteDistance();
-    var pX = Patterns.routeX(p);
+    var pX = viewRouteX(p);
     var pY = Patterns.routeY(p);
     var move = dz * 1.3;
 
@@ -1844,7 +2009,7 @@
       }
       var z = dustPositions[index + 2];
       var w = p - z;
-      dustPositions[index] = dustBaseX[i] + Patterns.routeX(w) - pX;
+      dustPositions[index] = dustBaseX[i] + viewRouteX(w) - pX;
       dustPositions[index + 1] = dustBaseY[i] + Patterns.routeY(w) - pY;
     }
 
@@ -2396,7 +2561,7 @@
 
     var beltMesh = new THREE.InstancedMesh(geo.beltRock, mat.beltRock, instances.length);
     beltMesh.frustumCulled = false;
-    var anchorOX = Patterns.routeX(body.s);
+    var anchorOX = viewRouteX(body.s);
     var anchorOY = Patterns.routeY(body.s);
     for (var rockIndex = 0; rockIndex < instances.length; rockIndex++) {
       var rock = instances[rockIndex];
@@ -2618,7 +2783,7 @@
       radius: hazard.radius,
       hp: hazard.hp,
       field: !!hazard.field,
-      ox: Patterns.routeX(hazard.s),
+      ox: viewRouteX(hazard.s),
       oy: Patterns.routeY(hazard.s),
       maxHp: hazard.hp || 1,
       dead: false,
@@ -2632,6 +2797,7 @@
 
   function createPickupObject(pickup, record) {
     var group = buildPowerup(pickup.ptype);
+    group.visible = false;
     scene.add(group);
     record.roots.push(group);
     return {
@@ -2642,7 +2808,7 @@
       s: pickup.s,
       x: pickup.x,
       y: pickup.y,
-      ox: Patterns.routeX(pickup.s),
+      ox: viewRouteX(pickup.s),
       oy: Patterns.routeY(pickup.s),
       phase: pickup.phase,
       visible: false,
@@ -2708,7 +2874,7 @@
           x: beadBody.x,
           y: beadBody.y,
           s: beadBody.s,
-          ox: Patterns.routeX(beadBody.s),
+          ox: viewRouteX(beadBody.s),
           oy: Patterns.routeY(beadBody.s),
           size: beadBody.size * 2.05,
           phase: beadBody.phase
@@ -2770,7 +2936,7 @@
         s: planHazard.s,
         x: planHazard.x,
         y: planHazard.y,
-        ox: Patterns.routeX(planHazard.s),
+        ox: viewRouteX(planHazard.s),
         oy: Patterns.routeY(planHazard.s),
         radius: planHazard.radius,
         hp: planHazard.hp,
@@ -2853,7 +3019,7 @@
           s: planPickup.s,
           x: planPickup.x,
           y: planPickup.y,
-          ox: Patterns.routeX(planPickup.s),
+          ox: viewRouteX(planPickup.s),
           oy: Patterns.routeY(planPickup.s),
           phase: planPickup.phase,
           spin: planPickup.phase,
@@ -2867,7 +3033,7 @@
 
     for (var vi = 0; vi < record.visuals.length; vi++) {
       var visual = record.visuals[vi];
-      visual.ox = Patterns.routeX(visual.s);
+      visual.ox = viewRouteX(visual.s);
       visual.oy = Patterns.routeY(visual.s);
     }
 
@@ -2887,6 +3053,15 @@
   }
 
   function clearWorldSectors() {
+    if (world.pendingFork) {
+      disposeForkPreview(world.pendingFork);
+      world.pendingFork = null;
+    }
+    for (var f = 0; f < world.retiringForks.length; f++) {
+      disposeForkPreview(world.retiringForks[f]);
+    }
+    world.retiringForks.length = 0;
+    world.forkTurn = null;
     for (var i = 0; i < world.records.length; i++) {
       disposeSectorRecord(world.records[i]);
     }
@@ -2941,13 +3116,37 @@
     }
   }
 
-  function syncSectors(distance) {
+  function planThemeName(plan) {
+    return currentLang === 'en' ? plan.themeNameEn : plan.themeName;
+  }
+
+  function themeNameByKey(theme) {
+    var info = Patterns.THEME_INFO[theme];
+    if (!info) return '';
+    return currentLang === 'en' ? info.nameEn : info.name;
+  }
+
+  function planSubtitle(plan) {
+    return currentLang === 'en' ? plan.subtitleEn : plan.subtitle;
+  }
+
+  function syncSectors(distance, gameplay) {
     var horizon = distance + LOOKAHEAD + SECTOR_LOOKAHEAD;
     var guard = 0;
 
-    while (world.nextIndex * Patterns.SECTOR_LENGTH < horizon && guard < 4) {
+    while (guard < 4 && !world.pendingFork && world.nextIndex * Patterns.SECTOR_LENGTH < horizon) {
       guard++;
-      var plan = Patterns.createSector(world.nextIndex, world.seed);
+      var index = world.nextIndex;
+      if (gameplay && Patterns.isForkSector(index, world.seed)) {
+        var fork = Patterns.createForkSector(index, world.seed);
+        world.pendingFork = fork;
+        buildForkPreview(fork);
+        refreshForkLabels(fork);
+        world.nextIndex++;
+        break;
+      }
+
+      var plan = Patterns.createSector(index, world.seed);
       var record = createSectorRecord(plan);
       world.records.push(record);
       world.nextIndex++;
@@ -2958,33 +3157,503 @@
     }
   }
 
+  function setForkMaterialsOpacity(materials, factor) {
+    for (var i = 0; i < materials.length; i++) {
+      var item = materials[i];
+      item.material.opacity = item.opacity * factor;
+    }
+  }
+
+  function buildForkPortalVisual(side, accent, disposeList) {
+    var portal = new THREE.Group();
+    var ringMat = glowMat(accent, {
+      transparent: true,
+      opacity: 0.92,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    var ring = makeMesh(geo.gateMain, ringMat);
+    ring.scale.setScalar(FORK_PORTAL_SCALE);
+    portal.add(ring);
+
+    var innerMat = glowMat(accent, {
+      transparent: true,
+      opacity: 0.36,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    var inner = makeMesh(geo.gateThin, innerMat);
+    inner.scale.setScalar(FORK_PORTAL_SCALE + 0.04);
+    portal.add(inner);
+
+    var arc = makeMesh(geo.gateArc, ringMat);
+    arc.scale.setScalar(FORK_PORTAL_SCALE);
+    arc.rotation.z = side > 0 ? 0.4 : 2.45;
+    portal.add(arc);
+
+    var haloMat = new THREE.SpriteMaterial({
+      map: tex.softGlow,
+      color: linearColor(accent),
+      transparent: true,
+      opacity: 0.22,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+      fog: false
+    });
+    var halo = new THREE.Sprite(haloMat);
+    halo.scale.set(FORK_PORTAL_SCALE * 3.1, FORK_PORTAL_SCALE * 3.1, 1);
+    portal.add(halo);
+
+    disposeList.push(ringMat, innerMat, haloMat);
+    return {
+      group: portal,
+      materials: [
+        { material: ringMat, opacity: 0.92 },
+        { material: innerMat, opacity: 0.36 },
+        { material: haloMat, opacity: 0.22 }
+      ]
+    };
+  }
+
+  function buildForkBranchVisual(accent, disposeList) {
+    var group = new THREE.Group();
+    var dashMat = glowMat(accent, {
+      transparent: true,
+      opacity: 0.82,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    var dashes = new THREE.InstancedMesh(geo.guideDash, dashMat, FORK_BRANCH_DASH_COUNT);
+    dashes.frustumCulled = false;
+    dashes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    for (var i = 0; i < FORK_BRANCH_DASH_COUNT; i++) {
+      dashes.setMatrixAt(i, HIDDEN_MATRIX);
+    }
+    dashes.instanceMatrix.needsUpdate = true;
+    group.add(dashes);
+
+    var arrowMat = glowMat(accent, {
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    var arrowTs = [0.36, 0.65, 0.9];
+    var arrows = [];
+    for (var ai = 0; ai < arrowTs.length; ai++) {
+      var arrow = makeMesh(geo.guideArrow, arrowMat);
+      arrow.rotation.order = 'YXZ';
+      arrow.scale.setScalar(0.92);
+      group.add(arrow);
+      arrows.push(arrow);
+    }
+
+    disposeList.push(dashMat, arrowMat);
+    return {
+      group: group,
+      dashes: dashes,
+      arrows: arrows,
+      arrowTs: arrowTs,
+      materials: [
+        { material: dashMat, opacity: 0.82 },
+        { material: arrowMat, opacity: 0.78 }
+      ]
+    };
+  }
+
+  function buildForkPreviewBody(plan, disposeList, accent) {
+    var group = new THREE.Group();
+    var theme = plan.theme;
+    var ringBody = null;
+    var starBody = null;
+    for (var i = 0; i < plan.bodies.length; i++) {
+      var body = plan.bodies[i];
+      if (body.kind === 'ringPlanet' && !ringBody) ringBody = body;
+      else if (body.kind === 'star' && !starBody) starBody = body;
+    }
+
+    if (theme === 'ringworld') {
+      var skin = skinById((ringBody && ringBody.skin) || 'teal');
+      group.add(createPlanetMesh(0.92, skin, disposeList, 2));
+      var ringGeo = new THREE.RingGeometry(1.28, 1.78, 40, 1);
+      var ringMat = new THREE.MeshBasicMaterial({
+        color: linearColor(skin.ring),
+        transparent: true,
+        opacity: 0.72,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        toneMapped: false
+      });
+      var ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.set(1.08, 0, 0.28);
+      group.add(ring);
+      disposeList.push(ringGeo, ringMat);
+    } else if (theme === 'binary') {
+      var ember = createPlanetMesh(0.56, STAR_SKINS.ember, disposeList, 2);
+      ember.position.set(-0.6, 0.16, 0);
+      group.add(ember);
+      var ice = createPlanetMesh(0.5, STAR_SKINS.ice, disposeList, 2);
+      ice.position.set(0.62, -0.12, 0.08);
+      group.add(ice);
+    } else {
+      var palette = theme === 'belt' && starBody ? starBody.palette : 'sun';
+      var starSkin = STAR_SKINS[palette] || STAR_SKINS.sun;
+      var star = createPlanetMesh(theme === 'corona' ? 1.02 : 0.9, starSkin, disposeList, 2);
+      star.material.emissiveIntensity = 1.15;
+      group.add(star);
+      if (theme === 'belt') {
+        var beltGeo = new THREE.RingGeometry(1.2, 1.58, 36, 1);
+        var beltMat = new THREE.MeshBasicMaterial({
+          color: linearColor(starSkin.ring),
+          transparent: true,
+          opacity: 0.34,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          toneMapped: false
+        });
+        var belt = new THREE.Mesh(beltGeo, beltMat);
+        belt.rotation.x = 1.22;
+        group.add(belt);
+        disposeList.push(beltGeo, beltMat);
+      }
+    }
+
+    var glowMatSprite = new THREE.SpriteMaterial({
+      map: tex.softGlow,
+      color: linearColor(accent),
+      transparent: true,
+      opacity: 0.34,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+      fog: false
+    });
+    var glow = new THREE.Sprite(glowMatSprite);
+    glow.scale.set(4.4, 4.4, 1);
+    group.add(glow);
+    disposeList.push(glowMatSprite);
+    return group;
+  }
+
+  /**
+   * 构建岔路预览。
+   *
+   * 分流门位于决策点前方，左右门与星球缩略图在航道横向拉开；分支
+   * 指示线由 updateForkBranchVisual 按航道曲线逐帧计算，保证与主航道
+   * 及弯道走向一致，而不是固定在旋转后的局部坐标中。
+   */
+  function buildForkPreview(fork) {
+    var group = new THREE.Group();
+    var disposeList = [];
+    var sidesVisual = [];
+    var sides = [
+      { side: -1, plan: fork.left },
+      { side: 1, plan: fork.right }
+    ];
+    for (var i = 0; i < sides.length; i++) {
+      var side = sides[i].side;
+      var plan = sides[i].plan;
+      var accent = parseAccentColor(plan.accent, 0x7fe4ff);
+      var portal = buildForkPortalVisual(side, accent, disposeList);
+      group.add(portal.group);
+      var model = buildForkPreviewBody(plan, disposeList, accent);
+      model.scale.setScalar(FORK_PREVIEW_SCALE);
+      group.add(model);
+      var branch = buildForkBranchVisual(accent, disposeList);
+      group.add(branch.group);
+      sidesVisual.push({
+        side: side,
+        portal: portal.group,
+        portalMaterials: portal.materials,
+        model: model,
+        branch: branch,
+        labelPoint: new THREE.Vector3(),
+        spin: side > 0 ? 0.62 : -0.5
+      });
+    }
+
+    scene.add(group);
+    fork.preview = {
+      group: group,
+      disposeList: disposeList,
+      sides: sidesVisual,
+      dummy: new THREE.Object3D(),
+      resolvedSide: 0,
+      resolveAge: 0
+    };
+  }
+
+  function disposeForkPreview(fork) {
+    if (!fork || !fork.preview) {
+      hideForkOverlay();
+      return;
+    }
+    var group = fork.preview.group;
+    if (group && group.parent) group.parent.remove(group);
+    for (var i = 0; i < fork.preview.disposeList.length; i++) {
+      var item = fork.preview.disposeList[i];
+      if (item && item.dispose) item.dispose();
+    }
+    fork.preview = null;
+    hideForkOverlay();
+  }
+
+  function hideForkOverlay() {
+    if (dom.forkLayer) dom.forkLayer.classList.add('is-hidden');
+  }
+
+  function refreshForkLabels(fork) {
+    if (!fork || !dom.forkLayer) return;
+    if (dom.forkLeftName) dom.forkLeftName.textContent = fork.left.name;
+    if (dom.forkLeftTheme) dom.forkLeftTheme.textContent = planThemeName(fork.left);
+    if (dom.forkRightName) dom.forkRightName.textContent = fork.right.name;
+    if (dom.forkRightTheme) dom.forkRightTheme.textContent = planThemeName(fork.right);
+    if (dom.forkLeft) dom.forkLeft.style.setProperty('--fork-color', fork.left.accent);
+    if (dom.forkRight) dom.forkRight.style.setProperty('--fork-color', fork.right.accent);
+  }
+
+  function updateForkLabels(fork, visible) {
+    if (!dom.forkLayer) return;
+    if (!visible || !fork.preview) {
+      dom.forkLayer.classList.add('is-hidden');
+      return;
+    }
+
+    var width = window.innerWidth;
+    var height = window.innerHeight;
+    var items = [
+      { element: dom.forkLeft, point: fork.preview.sides[0] ? fork.preview.sides[0].labelPoint : null },
+      { element: dom.forkRight, point: fork.preview.sides[1] ? fork.preview.sides[1].labelPoint : null }
+    ];
+    var marginX = Math.min(78, width * 0.2);
+    var minY = Math.max(118, height * 0.18);
+    var maxY = Math.max(minY + 20, height - 120);
+    var projected = [];
+
+    for (var i = 0; i < items.length; i++) {
+      var element = items[i].element;
+      if (!element || !items[i].point) {
+        projected.push({ valid: false });
+        continue;
+      }
+      tmpV1.copy(items[i].point);
+      tmpV1.project(camera);
+      projected.push({
+        valid: !(tmpV1.z > 1 || tmpV1.z < -1),
+        x: (tmpV1.x * 0.5 + 0.5) * width,
+        y: (-tmpV1.y * 0.5 + 0.5) * height
+      });
+    }
+
+    var leftEl = items[0].element;
+    var rightEl = items[1].element;
+    if (!leftEl || !rightEl) return;
+    var minSeparation = ((leftEl.offsetWidth || 112) + (rightEl.offsetWidth || 112)) * 0.5 + 14;
+    var leftPx = projected[0].valid ? clamp(projected[0].x, marginX, width - marginX) : width * 0.24;
+    var rightPx = projected[1].valid ? clamp(projected[1].x, marginX, width - marginX) : width * 0.76;
+    var labelY = projected[0].valid
+      ? clamp(projected[0].y, minY, maxY)
+      : height * 0.32;
+
+    if (!projected[0].valid || !projected[1].valid || rightPx - leftPx < minSeparation) {
+      leftPx = width * 0.24;
+      rightPx = width * 0.76;
+      labelY = clamp(height * 0.32, minY, maxY);
+    }
+
+    leftEl.style.left = leftPx.toFixed(1) + 'px';
+    leftEl.style.top = labelY.toFixed(1) + 'px';
+    leftEl.style.opacity = '1';
+    rightEl.style.left = rightPx.toFixed(1) + 'px';
+    rightEl.style.top = labelY.toFixed(1) + 'px';
+    rightEl.style.opacity = '1';
+    dom.forkLayer.classList.remove('is-hidden');
+  }
+
+  function updateForkBranchVisual(visual, fork, p, pX, pY, portalS, startS, span) {
+    if (!fork.preview) return;
+    var dummy = fork.preview.dummy;
+    var side = visual.side;
+    var count = FORK_BRANCH_DASH_COUNT;
+
+    for (var i = 0; i < count; i++) {
+      var t = i / Math.max(1, count - 1);
+      var smooth = smoothstep01(t);
+      var s = startS + t * span;
+      var spread = side * FORK_LANE_SPREAD * smooth;
+      var spreadSlope = side * FORK_LANE_SPREAD * (6 * t * (1 - t)) / span;
+      var slope = Patterns.routeXPrime(s) + spreadSlope;
+      var dashScale = 0.72 + smooth * 0.58;
+      dummy.position.set(
+        spread + Patterns.routeX(s) - pX,
+        BASE_Y + Patterns.routeY(s) - pY - 0.28,
+        p - s
+      );
+      dummy.rotation.set(pathPitchAt(s), -Math.atan(slope), 0);
+      dummy.scale.set(dashScale * 1.7, dashScale * 1.25, dashScale);
+      dummy.updateMatrix();
+      visual.branch.dashes.setMatrixAt(i, dummy.matrix);
+    }
+    visual.branch.dashes.instanceMatrix.needsUpdate = true;
+
+    for (var a = 0; a < visual.branch.arrows.length; a++) {
+      var tArrow = visual.branch.arrowTs[a];
+      var arrowSmooth = smoothstep01(tArrow);
+      var arrowS = startS + tArrow * span;
+      var arrowSpread = side * FORK_LANE_SPREAD * arrowSmooth;
+      var arrowSpreadSlope = side * FORK_LANE_SPREAD * (6 * tArrow * (1 - tArrow)) / span;
+      var arrowSlope = Patterns.routeXPrime(arrowS) + arrowSpreadSlope;
+      var arrow = visual.branch.arrows[a];
+      arrow.position.set(
+        arrowSpread + Patterns.routeX(arrowS) - pX,
+        BASE_Y + Patterns.routeY(arrowS) - pY - 0.26,
+        p - arrowS
+      );
+      arrow.rotation.set(pathPitchAt(arrowS), -Math.atan(arrowSlope), 0);
+    }
+  }
+
+  /**
+   * 每帧更新岔路预览的位置与退场状态。
+   *
+   * 做出选择后未选分支平滑淡出，星球缩略图收束消失；已选分流门继续
+   * 随航道后退，直到完全落到相机后方才销毁，避免经过岔路时出现闪烁。
+   */
+  function updateForkPreview(fork, p, pX, pY, dt) {
+    if (!fork || !fork.preview) return;
+    var preview = fork.preview;
+    var portalS = fork.decisionS + FORK_PORTAL_AHEAD;
+    var startS = fork.decisionS - FORK_APPROACH_LEN;
+    var span = FORK_APPROACH_LEN + FORK_PORTAL_AHEAD;
+    var decisionZ = p - fork.decisionS;
+    var visible = mode === 'playing' &&
+      decisionZ >= -(LOOKAHEAD + 190) &&
+      decisionZ <= FORK_PORTAL_AHEAD + FORK_RETIRE_MARGIN + 4;
+    preview.group.visible = visible;
+    if (!visible) {
+      if (!preview.resolvedSide) hideForkOverlay();
+      return;
+    }
+
+    var portalOX = Patterns.routeX(portalS);
+    var portalOY = Patterns.routeY(portalS);
+    var portalYaw = pathYawAt(portalS);
+    var portalPitch = pathPitchAt(portalS);
+    var baseZ = p - portalS;
+    var resolved = preview.resolvedSide;
+    if (resolved !== 0) preview.resolveAge += dt;
+    var fade = 1 - smoothstep01(preview.resolveAge / 0.42);
+    var modelScale = FORK_PREVIEW_SCALE * (1 - smoothstep01(preview.resolveAge / 0.36));
+
+    for (var i = 0; i < preview.sides.length; i++) {
+      var visual = preview.sides[i];
+      var portalX = visual.side * FORK_LANE_SPREAD + portalOX - pX;
+      var portalY = BASE_Y + portalOY - pY;
+      visual.portal.position.set(portalX, portalY, baseZ);
+      visual.portal.rotation.set(portalPitch, portalYaw, 0);
+
+      var sideFade = (resolved === 0 || resolved === visual.side) ? 1 : fade;
+      if (sideFade <= 0.01) {
+        visual.portal.visible = false;
+      } else {
+        visual.portal.visible = true;
+        setForkMaterialsOpacity(visual.portalMaterials, sideFade);
+      }
+
+      visual.model.position.set(portalX, portalY + 3.9, baseZ - 0.4);
+      visual.model.rotation.y += dt * visual.spin;
+      visual.model.scale.setScalar(Math.max(0.001, modelScale));
+      visual.model.visible = modelScale > 0.015;
+      visual.labelPoint.set(portalX, portalY + 6.7, baseZ - 0.4);
+
+      var branchFade = (resolved === 0 || resolved === visual.side) ? 1 : fade;
+      if (branchFade <= 0.01) {
+        visual.branch.group.visible = false;
+      } else {
+        visual.branch.group.visible = true;
+        setForkMaterialsOpacity(visual.branch.materials, branchFade);
+        updateForkBranchVisual(visual, fork, p, pX, pY, portalS, startS, span);
+      }
+    }
+
+    if (resolved === 0) updateForkLabels(fork, portalS - p <= 300);
+    else hideForkOverlay();
+  }
+
+  function resolvePendingFork(p) {
+    var fork = world.pendingFork;
+    if (!fork || p < fork.decisionS) return false;
+
+    var side = run && run.x < 0 ? 'left' : 'right';
+    var sideSign = side === 'left' ? -1 : 1;
+    var plan = side === 'left' ? fork.left : fork.right;
+    if (run) {
+      if (!run.forkHistory) run.forkHistory = [];
+      run.forkHistory.push({
+        index: fork.index,
+        side: side,
+        name: plan.name,
+        leftName: fork.left.name,
+        rightName: fork.right.name
+      });
+    }
+
+    world.forkTurn = {
+      decisionS: fork.decisionS,
+      sign: sideSign,
+      peak: FORK_TURN_PEAK,
+      portalAhead: FORK_PORTAL_AHEAD,
+      hold: FORK_TURN_HOLD,
+      duration: FORK_TURN_END,
+      fadeLength: Math.max(1, FORK_TURN_END - FORK_PORTAL_AHEAD - FORK_TURN_HOLD)
+    };
+
+    if (fork.preview) {
+      fork.preview.resolvedSide = sideSign;
+      fork.preview.resolveAge = 0;
+      fork.retireS = fork.decisionS + FORK_PORTAL_AHEAD + FORK_RETIRE_MARGIN;
+      world.retiringForks.push(fork);
+    } else {
+      disposeForkPreview(fork);
+    }
+    world.pendingFork = null;
+    hideForkOverlay();
+
+    var record = createSectorRecord(plan);
+    record.forkChoice = side;
+    record.announceS = fork.decisionS + FORK_PORTAL_AHEAD;
+    record.intro = 0;
+    record.introDuration = 0.9;
+    world.records.push(record);
+    syncSectors(p, true);
+    return true;
+  }
+
   /* ------------------------------------------------------------------------
      星区对象更新与碰撞
      ------------------------------------------------------------------------ */
 
-  function planName(plan) {
-    return currentLang === 'en' ? plan.nameEn : plan.name;
-  }
-
-  function planSubtitle(plan) {
-    return currentLang === 'en' ? plan.subtitleEn : plan.subtitle;
-  }
-
   function onEnterSector(record) {
     if (!run) return;
-    var name = planName(record.plan);
+    var sectorName = record.plan.name;
+    var themeName = planThemeName(record.plan);
     run.sectorIndex = record.plan.index;
-    run.sectorName = name;
+    run.sectorName = sectorName;
+    run.sectorThemeKey = record.plan.theme;
+    run.sectorThemeName = themeName;
     if (dom.sectorName) {
-      dom.sectorName.textContent = name;
+      dom.sectorName.textContent = sectorName;
+      dom.sectorName.title = themeName;
     }
     soundsWarp();
-    toast(
-      record.plan.code + ' · ' + name,
-      planSubtitle(record.plan),
-      record.plan.accent,
-      'orbit'
-    );
+    recordSectorHistory(record);
+    var title = sectorName + ' · ' + themeName;
+    if (record.plan.branchSide) {
+      title += ' · ' + t(record.plan.branchSide === 'left' ? 'fork.leftShort' : 'fork.rightShort');
+    }
+    toast(title, planSubtitle(record.plan), record.plan.accent, 'orbit');
   }
 
   function soundsWarp() {
@@ -3007,8 +3676,20 @@
   }
 
   function updateWorld(p, prevP, dt, time, playing) {
-    var pX = Patterns.routeX(p);
+    var pX = viewRouteX(p);
     var pY = Patterns.routeY(p);
+
+    if (world.pendingFork) {
+      updateForkPreview(world.pendingFork, p, pX, pY, dt);
+    }
+    for (var rf = world.retiringForks.length - 1; rf >= 0; rf--) {
+      var retiringFork = world.retiringForks[rf];
+      updateForkPreview(retiringFork, p, pX, pY, dt);
+      if (p >= retiringFork.retireS) {
+        disposeForkPreview(retiringFork);
+        world.retiringForks.splice(rf, 1);
+      }
+    }
 
     for (var r = 0; r < world.records.length; r++) {
       var record = world.records[r];
@@ -3016,9 +3697,23 @@
 
       if (plan.end < p - 60) continue;
 
-      if (playing && !record.announced && p >= plan.start + Patterns.GATE_OFFSET) {
+      var announceAt = record.announceS === undefined
+        ? plan.start + Patterns.GATE_OFFSET
+        : record.announceS;
+      if (playing && !record.announced && p >= announceAt) {
         record.announced = true;
         onEnterSector(record);
+      }
+
+      if (record.intro !== undefined && record.intro < record.introDuration) {
+        record.intro += dt;
+        var introScale = smoothstep01(record.intro / record.introDuration);
+        for (var iv = 0; iv < record.visuals.length; iv++) {
+          var introVisual = record.visuals[iv];
+          if (introVisual.kind === 'star' || introVisual.kind === 'planet') {
+            introVisual.obj.scale.setScalar(introScale);
+          }
+        }
       }
 
       if (record.fieldRockMeshes.length) {
@@ -3149,29 +3844,29 @@
       for (i = 0; i < record.pickups.length; i++) {
         var pickup = record.pickups[i];
         if (pickup.dead) {
-          if (pickup.visible) {
-            if (pickup.mesh) {
+          if (pickup.mesh) {
+            if (pickup.visible) {
               pickup.mesh.setMatrixAt(pickup.instanceIndex, HIDDEN_MATRIX);
               gemDirty = true;
-            } else if (pickup.obj) {
-              pickup.obj.visible = false;
             }
-            pickup.visible = false;
+          } else if (pickup.obj) {
+            pickup.obj.visible = false;
           }
+          pickup.visible = false;
           continue;
         }
 
         var pz = p - pickup.s;
         if (pz > 34 || pz < -LOOKAHEAD - 160) {
-          if (pickup.visible) {
-            if (pickup.mesh) {
+          if (pickup.mesh) {
+            if (pickup.visible) {
               pickup.mesh.setMatrixAt(pickup.instanceIndex, HIDDEN_MATRIX);
               gemDirty = true;
-            } else if (pickup.obj) {
-              pickup.obj.visible = false;
             }
-            pickup.visible = false;
+          } else if (pickup.obj) {
+            pickup.obj.visible = false;
           }
+          pickup.visible = false;
           continue;
         }
         pickup.visible = true;
@@ -3237,6 +3932,10 @@
         record.gemMesh.instanceMatrix.needsUpdate = true;
       }
     }
+
+    if (world.forkTurn && p > world.forkTurn.decisionS + world.forkTurn.duration + 120) {
+      world.forkTurn = null;
+    }
   }
 
   function handleHazardCollision(hazard) {
@@ -3286,14 +3985,14 @@
   function worldPositionOf(x, y, s) {
     var p = run ? run.distance : menu.dist;
     return {
-      x: x + Patterns.routeX(s) - Patterns.routeX(p),
+      x: x + viewRouteX(s) - viewRouteX(p),
       y: y + Patterns.routeY(s) - Patterns.routeY(p),
       z: p - s
     };
   }
 
   function decorRockWorldPosition(decor, p) {
-    var pX = Patterns.routeX(p);
+    var pX = viewRouteX(p);
     var pY = Patterns.routeY(p);
     return {
       x: decor.anchorX + decor.localX + decor.anchorOX - pX,
@@ -3332,7 +4031,7 @@
     var p = run.distance;
     var pathYaw = pathYawAt(p);
     var pathPitch = pathPitchAt(p);
-    var pathBank = clamp(-Patterns.routeXPrime(p) * 0.42, -0.32, 0.32);
+    var pathBank = clamp(-viewRouteXPrime(p) * 0.42, -0.32, 0.32);
     var ship = player.ship;
 
     player.root.position.set(run.x, 0, 0);
@@ -3380,7 +4079,7 @@
 
     updateGuideLines(dz);
     scrollDust(dz);
-    syncSectors(menu.dist);
+    syncSectors(menu.dist, false);
     updateWorld(menu.dist, prevP, dt, time, false);
 
     var p = menu.dist;
@@ -3393,7 +4092,7 @@
 
     var pathYaw = pathYawAt(p);
     var pathPitch = pathPitchAt(p);
-    var pathBank = clamp(-Patterns.routeXPrime(p) * 0.42, -0.32, 0.32);
+    var pathBank = clamp(-viewRouteXPrime(p) * 0.42, -0.32, 0.32);
 
     player.root.position.set(menu.x, 0, 0);
     player.ship.visible = true;
@@ -3462,13 +4161,13 @@
         targetY = decorTarget.y;
         targetZ = decorTarget.z;
       } else {
-        targetX = target.x + Patterns.routeX(target.s) - Patterns.routeX(p);
+        targetX = target.x + target.ox - viewRouteX(p);
         targetY = target.y + Patterns.routeY(target.s) - Patterns.routeY(p);
         targetZ = p - target.s;
       }
     } else {
       var reach = p + CANNON_RANGE;
-      targetX = run.x + Patterns.routeX(reach) - Patterns.routeX(p);
+      targetX = run.x + viewRouteX(reach) - viewRouteX(p);
       targetY = run.y + Patterns.routeY(reach) - Patterns.routeY(p);
       targetZ = -CANNON_RANGE;
     }
@@ -3498,17 +4197,26 @@
     destroyHazard(target, 'cannon');
   }
 
-  function findCannonTarget(p) {
-    var best = null;
-    var bestDistance = CANNON_RANGE + 1;
+  /**
+   * 在航道局部坐标系内选择航道障碍目标。
+   *
+   * 航道本身会弯曲，若按世界坐标比较横向距离，远处同航道的岩石会被
+   * 误判到侧面。这里直接使用与碰撞检测一致的航道坐标，并按优先级锁定：
+   *   1. 位于当前碰撞带内的最近障碍，保证不放过正前方的致命威胁；
+   *   2. 正前方锥形区内的障碍，按偏轴比例排序，正前方优先于近处侧方；
+   *   3. 碎星群补位目标，仅在正前方没有可锁定岩石时启用。
+   */
+  function findCannonHazard(p) {
+    var shipX = run.x;
+    var shipY = run.y;
+    var impactBest = null;
+    var impactBestDistance = CANNON_RANGE + 1;
+    var forwardBest = null;
+    var forwardBestGap = Infinity;
+    var forwardBestDistance = CANNON_RANGE + 1;
     var fieldBest = null;
-    var fieldBestScore = Infinity;
+    var fieldBestGap = Infinity;
     var fieldBestDistance = CANNON_RANGE + 1;
-    var decorBest = null;
-    var decorBestScore = Infinity;
-    var decorBestDistance = DECOR_CANNON_RANGE + 1;
-    var pX = Patterns.routeX(p);
-    var pY = Patterns.routeY(p);
 
     for (var r = 0; r < world.records.length; r++) {
       var hazards = world.records[r].hazards;
@@ -3519,31 +4227,50 @@
         var distance = hazard.s - p;
         if (distance < 0 || distance > CANNON_RANGE) continue;
 
-        var hazardX = hazard.x + hazard.ox - pX;
-        var hazardY = hazard.y + hazard.oy - pY;
-        var dx = hazardX - run.x;
-        var dy = hazardY - run.y;
-        var lateralSq = dx * dx + dy * dy;
-        var closeReach = hazard.radius + 0.95;
+        var dx = hazard.x - shipX;
+        var dy = hazard.y - shipY;
+        var lateral = Math.sqrt(dx * dx + dy * dy);
 
-        if (lateralSq <= closeReach * closeReach) {
-          if (distance < bestDistance) {
-            bestDistance = distance;
-            best = hazard;
+        if (lateral <= hazard.radius + PLAYER_RADIUS + CANNON_IMPACT_MARGIN) {
+          if (distance < impactBestDistance) {
+            impactBestDistance = distance;
+            impactBest = hazard;
           }
           continue;
         }
 
-        if (!hazard.field || lateralSq > FIELD_CANNON_REACH * FIELD_CANNON_REACH) continue;
-        var angleScore = lateralSq / Math.max(4, distance * distance);
-        if (angleScore < fieldBestScore - 0.0001 ||
-            (Math.abs(angleScore - fieldBestScore) <= 0.0001 && distance < fieldBestDistance)) {
-          fieldBestScore = angleScore;
+        var gap = Math.max(0, lateral - hazard.radius) / Math.max(distance, 1);
+        if (gap <= CANNON_FORWARD_CONE) {
+          if (gap < forwardBestGap - 0.0001 ||
+              (Math.abs(gap - forwardBestGap) <= 0.0001 && distance < forwardBestDistance)) {
+            forwardBestGap = gap;
+            forwardBestDistance = distance;
+            forwardBest = hazard;
+          }
+          continue;
+        }
+
+        if (!hazard.field || lateral > FIELD_CANNON_REACH) continue;
+        if (gap < fieldBestGap - 0.0001 ||
+            (Math.abs(gap - fieldBestGap) <= 0.0001 && distance < fieldBestDistance)) {
+          fieldBestGap = gap;
           fieldBestDistance = distance;
           fieldBest = hazard;
         }
       }
+    }
 
+    return impactBest || forwardBest || fieldBest;
+  }
+
+  function findDecorCannonTarget(p) {
+    var decorBest = null;
+    var decorBestScore = Infinity;
+    var decorBestDistance = DECOR_CANNON_RANGE + 1;
+    var pX = viewRouteX(p);
+    var pY = Patterns.routeY(p);
+
+    for (var r = 0; r < world.records.length; r++) {
       var decorRocks = world.records[r].decorRocks;
       for (var d = 0; d < decorRocks.length; d++) {
         var decor = decorRocks[d];
@@ -3566,7 +4293,11 @@
         }
       }
     }
-    return best || fieldBest || decorBest;
+    return decorBest;
+  }
+
+  function findCannonTarget(p) {
+    return findCannonHazard(p) || findDecorCannonTarget(p);
   }
 
   function destroyHazard(hazard, cause) {
@@ -3583,7 +4314,7 @@
       hazard.mesh.instanceMatrix.needsUpdate = true;
       var p = run ? run.distance : menu.dist;
       wp = {
-        x: hazard.x + hazard.ox - Patterns.routeX(p),
+        x: hazard.x + hazard.ox - viewRouteX(p),
         y: hazard.y + hazard.oy - Patterns.routeY(p),
         z: p - hazard.s
       };
@@ -3591,7 +4322,7 @@
       hazard.obj.visible = false;
       var p2 = run ? run.distance : menu.dist;
       wp = {
-        x: hazard.x + hazard.ox - Patterns.routeX(p2),
+        x: hazard.x + hazard.ox - viewRouteX(p2),
         y: hazard.y + hazard.oy - Patterns.routeY(p2),
         z: p2 - hazard.s
       };
@@ -3655,9 +4386,621 @@
     dom.warpFx.style.opacity = '0';
   }
 
+  function recordTrailPoint() {
+    if (!run) return;
+    if (!run.trailPoints) run.trailPoints = [];
+    var points = run.trailPoints;
+    var last = points.length ? points[points.length - 1] : null;
+    if (last && run.distance - last.d < 18) return;
+    points.push({ d: run.distance, x: run.x, y: run.y });
+    if (points.length > 260) {
+      var reduced = [];
+      for (var i = 0; i < points.length; i += 2) reduced.push(points[i]);
+      if (points.length % 2 === 0) reduced.push(points[points.length - 1]);
+      run.trailPoints = reduced;
+    }
+  }
+
+  function describeSector(record) {
+    var plan = record.plan;
+    var summary = {
+      index: plan.index,
+      name: plan.name,
+      theme: plan.theme,
+      start: plan.start,
+      end: plan.end,
+      branch: record.forkChoice || plan.branchSide || null,
+      skin: null,
+      palette: null,
+      palettes: null
+    };
+    var starPalettes = [];
+    for (var i = 0; i < plan.bodies.length; i++) {
+      var body = plan.bodies[i];
+      if (body.kind === 'ringPlanet') summary.skin = body.skin;
+      else if (body.kind === 'star') {
+        starPalettes.push(body.palette);
+        if (!summary.palette) summary.palette = body.palette;
+      }
+    }
+    if (starPalettes.length) summary.palettes = starPalettes;
+    return summary;
+  }
+
+  function recordSectorHistory(record) {
+    if (!run) return;
+    if (!run.sectorHistory) run.sectorHistory = [];
+    var summary = describeSector(record);
+    var history = run.sectorHistory;
+    if (history.length && history[history.length - 1].index === summary.index) {
+      history[history.length - 1] = summary;
+    } else {
+      history.push(summary);
+    }
+  }
+
+  function routeColorHex(value) {
+    var hex = (Number(value) >>> 0).toString(16);
+    while (hex.length < 6) hex = '0' + hex;
+    return '#' + hex;
+  }
+
+  function roundedRectPath(ctx, x, y, width, height, radius) {
+    var r = Math.min(radius, width * 0.5, height * 0.5);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + width - r, y);
+    ctx.quadraticCurveTo(x + width, y, x + width, y + r);
+    ctx.lineTo(x + width, y + height - r);
+    ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+    ctx.lineTo(x + r, y + height);
+    ctx.quadraticCurveTo(x, y + height, x, y + height - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function fitCanvasText(ctx, text, maxWidth) {
+    if (ctx.measureText(text).width <= maxWidth) return text;
+    var value = text;
+    while (value.length > 1 && ctx.measureText(value + '…').width > maxWidth) {
+      value = value.slice(0, -1);
+    }
+    return value + '…';
+  }
+
+  function routePseudo(index, salt) {
+    var value = Math.sin(index * 12.9898 + salt * 78.233) * 43758.5453;
+    return value - Math.floor(value);
+  }
+
+  function drawRouteSphere(ctx, cx, cy, radius, light, mid, dark) {
+    var grad = ctx.createRadialGradient(
+      cx - radius * 0.35,
+      cy - radius * 0.38,
+      radius * 0.08,
+      cx,
+      cy,
+      radius * 1.15
+    );
+    grad.addColorStop(0, light);
+    grad.addColorStop(0.56, mid);
+    grad.addColorStop(1, dark);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.26)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  function drawRouteBody(ctx, cx, cy, radius, summary) {
+    var info = Patterns.THEME_INFO[summary.theme] || Patterns.THEME_INFO.ringworld;
+    ctx.save();
+    ctx.shadowColor = info.accent;
+    ctx.shadowBlur = 18;
+
+    if (summary.theme === 'ringworld') {
+      var skin = skinById(summary.skin || 'teal');
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-0.34);
+      ctx.strokeStyle = routeColorHex(skin.ring);
+      ctx.globalAlpha = 0.72;
+      ctx.lineWidth = Math.max(2, radius * 0.16);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, radius * 1.68, radius * 0.54, 0, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+      drawRouteSphere(
+        ctx,
+        cx,
+        cy,
+        radius,
+        routeColorHex(skin.high[0]),
+        routeColorHex(skin.mid[0]),
+        routeColorHex(skin.low[0])
+      );
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-0.34);
+      ctx.strokeStyle = routeColorHex(skin.ring);
+      ctx.globalAlpha = 0.9;
+      ctx.lineWidth = Math.max(2, radius * 0.16);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, radius * 1.68, radius * 0.54, 0, 0.12, Math.PI - 0.12);
+      ctx.stroke();
+      ctx.restore();
+    } else if (summary.theme === 'binary') {
+      var ember = STAR_SKINS.ember;
+      var ice = STAR_SKINS.ice;
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(160,220,255,0.34)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, radius * 1.24, radius * 0.62, -0.5, 0, TAU);
+      ctx.stroke();
+      ctx.shadowBlur = 14;
+      drawRouteSphere(
+        ctx,
+        cx - radius * 0.38,
+        cy - radius * 0.22,
+        radius * 0.68,
+        routeColorHex(ember.high[0]),
+        routeColorHex(ember.mid[0]),
+        routeColorHex(ember.low[0])
+      );
+      drawRouteSphere(
+        ctx,
+        cx + radius * 0.38,
+        cy + radius * 0.22,
+        radius * 0.6,
+        routeColorHex(ice.high[0]),
+        routeColorHex(ice.mid[0]),
+        routeColorHex(ice.low[0])
+      );
+    } else {
+      var palette = summary.theme === 'belt' ? (summary.palette || 'sun') : 'sun';
+      var starSkin = STAR_SKINS[palette] || STAR_SKINS.sun;
+      if (summary.theme === 'belt') {
+        ctx.shadowBlur = 0;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(-0.32);
+        ctx.strokeStyle = 'rgba(255,214,150,0.62)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, radius * 1.48, radius * 0.48, 0, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = 'rgba(255,205,115,0.42)';
+        ctx.lineWidth = 1.5;
+        for (var ray = 0; ray < 12; ray++) {
+          var angle = (ray / 12) * TAU;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(angle) * radius * 1.18, cy + Math.sin(angle) * radius * 1.18);
+          ctx.lineTo(cx + Math.cos(angle) * radius * 1.58, cy + Math.sin(angle) * radius * 1.58);
+          ctx.stroke();
+        }
+      }
+      ctx.shadowBlur = 16;
+      drawRouteSphere(
+        ctx,
+        cx,
+        cy,
+        summary.theme === 'corona' ? radius * 1.04 : radius,
+        routeColorHex(starSkin.high[0]),
+        routeColorHex(starSkin.mid[0]),
+        routeColorHex(starSkin.low[0])
+      );
+    }
+    ctx.restore();
+  }
+
+  function drawRouteStat(ctx, x, y, width, height, label, value, accent) {
+    roundedRectPath(ctx, x, y, width, height, 8);
+    ctx.fillStyle = 'rgba(9, 16, 42, 0.78)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(130, 180, 255, 0.22)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = accent;
+    ctx.fillRect(x + 12, y, 28, 2);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = '600 11px "Chakra Petch", "Noto Sans SC", sans-serif';
+    ctx.fillStyle = 'rgba(169, 195, 232, 0.84)';
+    ctx.fillText(label, x + 12, y + 20);
+    var fontSize = value.length > 9 ? 18 : 23;
+    ctx.font = '700 ' + fontSize + 'px "Chakra Petch", "Noto Sans SC", sans-serif';
+    ctx.fillStyle = '#f5f9ff';
+    ctx.fillText(value, x + 12, y + 46);
+  }
+
+  function renderRouteMap() {
+    if (!run || !dom.routeMapCanvas) return;
+    var canvas = dom.routeMapCanvas;
+    if (!canvas.getContext) return;
+    var W = 1200;
+    var H = 540;
+    if (canvas.width !== W) canvas.width = W;
+    if (canvas.height !== H) canvas.height = H;
+
+    var ctx = canvas.getContext('2d');
+    var fontUi = '"Chakra Petch", "Noto Sans SC", sans-serif';
+    var fontDisplay = '"Orbitron", "Chakra Petch", sans-serif';
+    var fontBody = '"Noto Sans SC", "Chakra Petch", sans-serif';
+    var totalDistance = Math.max(1, run.distance);
+    var finalDistance = Math.floor(run.distance);
+    var finalScore = Math.floor(run.score);
+    var history = run.sectorHistory || [];
+    var sectorCount = history.length;
+
+    ctx.clearRect(0, 0, W, H);
+    var bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#070b20');
+    bg.addColorStop(0.52, '#0c163b');
+    bg.addColorStop(1, '#080c22');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    var glow = ctx.createRadialGradient(W * 0.68, H * 0.32, 20, W * 0.68, H * 0.32, 460);
+    glow.addColorStop(0, 'rgba(95, 170, 255, 0.17)');
+    glow.addColorStop(0.55, 'rgba(160, 95, 255, 0.08)');
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    for (var starIndex = 0; starIndex < 110; starIndex++) {
+      var sx = routePseudo(starIndex, 3.7) * W;
+      var sy = routePseudo(starIndex, 11.2) * H;
+      var sr = 0.6 + routePseudo(starIndex, 5.9) * 1.6;
+      ctx.fillStyle = 'rgba(205,232,255,' + (0.12 + routePseudo(starIndex, 8.4) * 0.36).toFixed(2) + ')';
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, TAU);
+      ctx.fill();
+    }
+
+    ctx.strokeStyle = 'rgba(125, 180, 255, 0.18)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(20, 20, W - 40, H - 40);
+
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(135, 190, 255, 0.8)';
+    ctx.font = '700 14px ' + fontUi;
+    ctx.fillText(t('title.full') + ' // ' + t('map.route'), 58, 62);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 36px ' + fontBody;
+    ctx.fillText(t('over.routeMapTitle'), 58, 104);
+
+    var statWidth = 150;
+    var statGap = 10;
+    var statX = W - 58 - statWidth * 3 - statGap * 2;
+    drawRouteStat(ctx, statX, 40, statWidth, 68, t('map.distance'), formatInt(finalDistance) + ' m', '#5fe6ff');
+    drawRouteStat(ctx, statX + statWidth + statGap, 40, statWidth, 68, t('map.score'), formatInt(finalScore), '#ffb648');
+    drawRouteStat(
+      ctx,
+      statX + (statWidth + statGap) * 2,
+      40,
+      statWidth,
+      68,
+      t('map.sectors'),
+      String(sectorCount),
+      '#b59aff'
+    );
+
+    var mapX = 74;
+    var mapW = W - 148;
+    var trail = run.trailPoints && run.trailPoints.length ? run.trailPoints.slice() : [];
+    if (!trail.length || trail[0].d > 0.5) trail.unshift({ d: 0, x: 0, y: BASE_Y });
+    var lastTrail = trail[trail.length - 1];
+    if (lastTrail && run.distance - lastTrail.d > 0.5) {
+      trail.push({ d: run.distance, x: run.x, y: run.y });
+    }
+
+    function sampleTrail(distance) {
+      if (trail.length === 1) return trail[0];
+      var prev = trail[0];
+      for (var i = 1; i < trail.length; i++) {
+        var cur = trail[i];
+        if (cur.d >= distance) {
+          var span = Math.max(0.001, cur.d - prev.d);
+          var t = clamp((distance - prev.d) / span, 0, 1);
+          return {
+            d: distance,
+            x: prev.x + (cur.x - prev.x) * t,
+            y: prev.y + (cur.y - prev.y) * t
+          };
+        }
+        prev = cur;
+      }
+      return trail[trail.length - 1];
+    }
+
+    function mapPoint(point) {
+      var ratio = totalDistance > 0.001 ? clamp(point.d / totalDistance, 0, 1) : 0;
+      var px = mapX + ratio * mapW;
+      var wave = Math.sin(ratio * Math.PI * 3.1 + 0.55) * 44;
+      var py = 298 + wave -
+        ((point.y - BASE_Y) / 2.25) * 20 -
+        (point.x / 3.9) * 9;
+      return { x: px, y: clamp(py, 162, 430), ratio: ratio };
+    }
+
+    ctx.save();
+    ctx.setLineDash([3, 9]);
+    ctx.strokeStyle = 'rgba(130, 198, 255, 0.22)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (var bi = 0; bi <= 64; bi++) {
+      var basePoint = mapPoint({ d: (bi / 64) * totalDistance, x: 0, y: BASE_Y });
+      if (bi === 0) ctx.moveTo(basePoint.x, basePoint.y);
+      else ctx.lineTo(basePoint.x, basePoint.y);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    var trailPoints = [];
+    for (var tp = 0; tp < trail.length; tp++) {
+      trailPoints.push(mapPoint(trail[tp]));
+    }
+    if (!trailPoints.length) trailPoints.push(mapPoint({ d: 0, x: 0, y: BASE_Y }));
+
+    function traceTrail() {
+      ctx.beginPath();
+      for (var i = 0; i < trailPoints.length; i++) {
+        if (i === 0) ctx.moveTo(trailPoints[i].x, trailPoints[i].y);
+        else ctx.lineTo(trailPoints[i].x, trailPoints[i].y);
+      }
+      ctx.stroke();
+    }
+
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(95, 230, 255, 0.16)';
+    ctx.lineWidth = 13;
+    traceTrail();
+    var trailGrad = ctx.createLinearGradient(mapX, 0, mapX + mapW, 0);
+    trailGrad.addColorStop(0, '#5fe6ff');
+    trailGrad.addColorStop(0.55, '#b8f4ff');
+    trailGrad.addColorStop(1, '#ffb648');
+    ctx.strokeStyle = trailGrad;
+    ctx.lineWidth = 4.5;
+    traceTrail();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 1.3;
+    traceTrail();
+    ctx.restore();
+
+    var startPoint = trailPoints[0];
+    var endPoint = trailPoints[trailPoints.length - 1];
+    ctx.strokeStyle = '#5fe6ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(startPoint.x, startPoint.y, 8, 0, TAU);
+    ctx.stroke();
+    ctx.fillStyle = '#e8fbff';
+    ctx.beginPath();
+    ctx.arc(startPoint.x, startPoint.y, 3.5, 0, TAU);
+    ctx.fill();
+
+    ctx.strokeStyle = '#ffb648';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(endPoint.x, endPoint.y, 9, 0, TAU);
+    ctx.stroke();
+    ctx.fillStyle = '#fff3dc';
+    ctx.beginPath();
+    ctx.arc(endPoint.x, endPoint.y, 4, 0, TAU);
+    ctx.fill();
+
+    ctx.font = '700 11px ' + fontUi;
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(185, 235, 255, 0.85)';
+    ctx.fillText(t('map.start'), startPoint.x - 2, startPoint.y + 30);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(255, 214, 148, 0.92)';
+    ctx.fillText(t('map.finish'), endPoint.x + 2, endPoint.y + 30);
+
+    var shown = [];
+    if (history.length <= 8) {
+      shown = history.slice();
+    } else {
+      for (var hi = 0; hi < 8; hi++) {
+        var pickIndex = Math.round((hi * (history.length - 1)) / 7);
+        if (!shown.length || shown[shown.length - 1].index !== history[pickIndex].index) {
+          shown.push(history[pickIndex]);
+        }
+      }
+    }
+
+    for (var mi = 0; mi < shown.length; mi++) {
+      var summary = shown[mi];
+      var visitedEnd = Math.min(summary.end, totalDistance);
+      var midD = clamp((summary.start + visitedEnd) * 0.5, 0, totalDistance);
+      var sample = sampleTrail(midD);
+      var anchor = mapPoint(sample);
+      var preferAbove = mi % 2 === 0;
+      var thumbY = anchor.y + (preferAbove ? -78 : 80);
+      var placeAbove = preferAbove;
+      if (thumbY < 205) {
+        placeAbove = false;
+        thumbY = anchor.y + 80;
+      } else if (thumbY > 382) {
+        placeAbove = true;
+        thumbY = anchor.y - 78;
+      }
+      thumbY = clamp(thumbY, 205, 382);
+      var thumbX = clamp(anchor.x, 118, W - 118);
+      var thumbRadius = shown.length > 6 ? 18 : 21;
+      var info = Patterns.THEME_INFO[summary.theme] || Patterns.THEME_INFO.ringworld;
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(175, 220, 255, 0.26)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([2, 5]);
+      ctx.beginPath();
+      ctx.moveTo(anchor.x, anchor.y);
+      ctx.lineTo(thumbX, thumbY);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = 'rgba(220, 245, 255, 0.9)';
+      ctx.beginPath();
+      ctx.arc(anchor.x, anchor.y, 3, 0, TAU);
+      ctx.fill();
+
+      drawRouteBody(ctx, thumbX, thumbY, thumbRadius, summary);
+
+      if (summary.branch) {
+        var badgeX = thumbX + thumbRadius * 0.76;
+        var badgeY = thumbY - thumbRadius * 0.76;
+        ctx.fillStyle = summary.branch === 'left' ? '#5fe6ff' : '#ffb648';
+        ctx.beginPath();
+        ctx.arc(badgeX, badgeY, 10, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = '#071026';
+        ctx.font = '700 12px ' + fontUi;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(summary.branch === 'left' ? '←' : '→', badgeX, badgeY + 0.5);
+      }
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      var nameY = placeAbove ? thumbY - thumbRadius - 27 : thumbY + thumbRadius + 18;
+      var themeY = placeAbove ? thumbY - thumbRadius - 11 : thumbY + thumbRadius + 33;
+      ctx.font = '700 15px ' + fontUi;
+      ctx.fillStyle = '#f5faff';
+      ctx.fillText(summary.name, thumbX, nameY);
+      ctx.font = '600 10.5px ' + fontUi;
+      ctx.fillStyle = info.accent;
+      var themeLabel = currentLang === 'en' ? info.nameEn : info.name;
+      ctx.fillText(fitCanvasText(ctx, themeLabel, 122), thumbX, themeY);
+    }
+
+    ctx.strokeStyle = 'rgba(125, 180, 255, 0.14)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(58, 462);
+    ctx.lineTo(W - 58, 462);
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = '600 12px ' + fontUi;
+    ctx.fillStyle = 'rgba(170, 198, 236, 0.86)';
+    var routeNames = shown.length
+      ? shown.map(function (item) { return item.name; }).join(' → ')
+      : '—';
+    ctx.fillText(fitCanvasText(ctx, routeNames, 720), 58, 496);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(130, 170, 230, 0.72)';
+    ctx.font = '600 12px ' + fontDisplay;
+    ctx.fillText('STAR RUSH // ' + t('map.route'), W - 58, 496);
+  }
+
+  function routeShareText() {
+    var names = (run && run.sectorHistory ? run.sectorHistory : []).map(function (sector) {
+      return sector.name;
+    });
+    var sectors = run && run.sectorHistory ? run.sectorHistory.length : 0;
+    var key = sectors === 1 ? 'share.textOne' : 'share.text';
+    return t(key, {
+      distance: formatInt(Math.floor(run ? run.distance : 0)),
+      score: formatInt(Math.floor(run ? run.score : 0)),
+      sectors: sectors,
+      route: names.length ? names.join(' → ') : '—'
+    });
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    var parts = dataUrl.split(',');
+    var mimeMatch = parts[0].match(/:(.*?);/);
+    var mime = mimeMatch ? mimeMatch[1] : 'image/png';
+    var binary = atob(parts[1]);
+    var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new Blob([bytes], { type: mime });
+  }
+
+  function fallbackRouteDownload(dataUrl, fileName, text) {
+    var link = document.createElement('a');
+    link.href = dataUrl;
+    link.download = fileName;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(function () {
+        /* 剪贴板不可用时仅保留图片下载 */
+      });
+    }
+    toast(t('share.savedTitle'), t('share.savedSub'), '#ffd166', 'sparkles');
+  }
+
+  function shareRouteMap() {
+    if (!run || mode !== 'over') return;
+    renderRouteMap();
+    var canvas = dom.routeMapCanvas;
+    if (!canvas) return;
+
+    var text = routeShareText();
+    var title = t('share.title');
+    var fileName = 'star-rush-route-' + Math.floor(run.distance) + 'm.png';
+    var dataUrl;
+    try {
+      dataUrl = canvas.toDataURL('image/png');
+    } catch (err) {
+      toast(t('share.failedTitle'), t('share.failedSub'), '#ff8b9b', 'alert');
+      return;
+    }
+
+    var file = null;
+    var blob = dataUrlToBlob(dataUrl);
+    try {
+      file = new File([blob], fileName, { type: 'image/png' });
+    } catch (err) {
+      file = null;
+    }
+
+    if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({
+        files: [file],
+        title: title,
+        text: text
+      }).catch(function (shareError) {
+        if (shareError && shareError.name === 'AbortError') return;
+        fallbackRouteDownload(dataUrl, fileName, text);
+      });
+      return;
+    }
+
+    fallbackRouteDownload(dataUrl, fileName, text);
+  }
+
   function finalizeGameOver() {
     var finalScore = Math.floor(run.score);
     var finalDistance = Math.floor(run.distance);
+    var trail = run.trailPoints;
+    if (trail && trail.length) {
+      var lastPoint = trail[trail.length - 1];
+      if (run.distance - lastPoint.d > 0.5) {
+        trail.push({ d: run.distance, x: run.x, y: run.y });
+      }
+    }
 
     run.newRecord = finalScore > bestScore;
     if (run.newRecord) bestScore = finalScore;
@@ -3671,9 +5014,18 @@
     dom.overDistance.textContent = formatInt(finalDistance);
     dom.overGems.textContent = formatInt(run.gems);
     dom.overSpeed.textContent = formatInt(Math.round(run.maxSpeed * 3.6));
-    dom.overTier.textContent = Patterns.sectorCode(run.sectorIndex);
+    dom.overTier.textContent = run.sectorName || Patterns.sectorName(run.sectorIndex, world.seed);
     dom.overBest.textContent = formatInt(bestScore);
     dom.recordBadge.classList.toggle('is-hidden', !run.newRecord);
+    if (dom.routeSummaryText) {
+      var summaryKey = run.sectorHistory.length === 1 ? 'over.routeSummaryOne' : 'over.routeSummary';
+      dom.routeSummaryText.textContent = t(summaryKey, {
+        distance: formatInt(finalDistance),
+        score: formatInt(finalScore),
+        sectors: run.sectorHistory.length
+      });
+    }
+    renderRouteMap();
 
     setMode('over');
     sound.gameOver();
@@ -4093,7 +5445,8 @@
     var targetFov = CAMERA_BASE_FOV;
     var targetBank = 0;
     var p = getRouteDistance();
-    var slope = Patterns.routeXPrime(p);
+    var baseSlope = Patterns.routeXPrime(p);
+    var slope = viewRouteXPrime(p);
 
     if (mode === 'menu' || mode === 'loading') {
       var wide = window.innerWidth >= 860 && !isCoarsePointer();
@@ -4156,7 +5509,7 @@
         lookZChase
       );
       targetFov = CAMERA_BASE_FOV + speedT * 4 + (boosting ? 8 : 0);
-      targetBank = clamp(slope * 0.18, -0.14, 0.14);
+      targetBank = clamp(slope * 0.18 + (slope - baseSlope) * 0.5, -0.24, 0.24);
 
       if (mode === 'dying' || mode === 'over') targetFov = 59;
     }
@@ -4295,7 +5648,10 @@
     }
 
     if (force || run.sectorName !== hudCache.sectorName) {
-      if (dom.sectorName) dom.sectorName.textContent = run.sectorName || Patterns.sectorTitle(0, currentLang);
+      if (dom.sectorName) {
+        dom.sectorName.textContent = run.sectorName || Patterns.sectorName(0, world.seed);
+        if (run.sectorThemeName) dom.sectorName.title = run.sectorThemeName;
+      }
       hudCache.sectorName = run.sectorName;
     }
 
@@ -4466,6 +5822,9 @@
     if (next !== 'playing' && dom.floatLayer) {
       dom.floatLayer.textContent = '';
     }
+    if (next !== 'playing') {
+      hideForkOverlay();
+    }
 
     if (next !== 'playing' && next !== 'dying') {
       dom.warpFx.style.opacity = '0';
@@ -4524,7 +5883,7 @@
     resetMenuState();
     world.seed = MENU_SEED;
     world.nextIndex = 0;
-    syncSectors(menu.dist);
+    syncSectors(menu.dist, false);
     if (dom.sectorName) dom.sectorName.textContent = t('hud.sectorIdle');
 
     setControlsExpanded(!controlsSeen);
@@ -4565,7 +5924,12 @@
       boostTime: 0,
       lastPowerType: null,
       sectorIndex: 0,
-      sectorName: Patterns.sectorTitle(0, currentLang),
+      sectorName: '',
+      sectorThemeKey: '',
+      sectorThemeName: '',
+      trailPoints: [{ d: 0, x: 0, y: BASE_Y }],
+      sectorHistory: [],
+      forkHistory: [],
       tier: 0,
       time: 0,
       gemStreak: 0,
@@ -4583,7 +5947,6 @@
     dom.tierHud.textContent = 'LV.1';
     dom.warpFx.classList.remove('is-boost');
     dom.warpFx.style.opacity = '0';
-    if (dom.sectorName) dom.sectorName.textContent = run.sectorName;
 
     if (dom.chips) {
       for (var type in dom.chips) {
@@ -4597,7 +5960,17 @@
     world.seed = (Math.random() * 0x7fffffff) | 0;
     world.nextIndex = 0;
     world.records = [];
-    syncSectors(0);
+    world.pendingFork = null;
+    world.retiringForks.length = 0;
+    world.forkTurn = null;
+    syncSectors(0, true);
+    run.sectorName = Patterns.sectorName(0, world.seed);
+    run.sectorThemeKey = Patterns.sectorTheme(0, world.seed);
+    run.sectorThemeName = themeNameByKey(run.sectorThemeKey);
+    if (dom.sectorName) {
+      dom.sectorName.textContent = run.sectorName;
+      dom.sectorName.title = run.sectorThemeName;
+    }
 
     updateHud(true);
     updatePowerupHud(true);
@@ -4643,9 +6016,11 @@
     }
 
     updatePlayer(dt, time);
+    recordTrailPoint();
     updateGuideLines(dz);
     scrollDust(dz);
-    syncSectors(run.distance);
+    syncSectors(run.distance, true);
+    resolvePendingFork(run.distance);
     updateWorld(run.distance, prevP, dt, time, true);
 
     if (mode !== 'playing') {
@@ -4972,6 +6347,9 @@
     dom.pauseHomeBtn.addEventListener('click', goMenu);
     dom.retryBtn.addEventListener('click', startGame);
     dom.overHomeBtn.addEventListener('click', goMenu);
+    if (dom.shareRouteBtn) {
+      dom.shareRouteBtn.addEventListener('click', shareRouteMap);
+    }
 
     var lastFirePointerAt = 0;
     dom.fireBtn.addEventListener('pointerdown', function (e) {
@@ -5068,10 +6446,12 @@
       var record = world.records[r];
       records.push({
         index: record.index,
-        name: planName(record.plan),
+        name: record.plan.name,
+        themeName: planThemeName(record.plan),
         theme: record.plan.theme,
         start: record.plan.start,
-        end: record.plan.end
+        end: record.plan.end,
+        branch: record.forkChoice || record.plan.branchSide || null
       });
 
       for (var h = 0; h < record.hazards.length; h++) {
@@ -5148,7 +6528,13 @@
       tier: run ? run.tier : 0,
       sectorIndex: run ? run.sectorIndex : 0,
       sectorName: run ? run.sectorName : '',
-      sectorTheme: Patterns.sectorTheme(run ? run.sectorIndex : 0),
+      sectorTheme: Patterns.sectorTheme(run ? run.sectorIndex : 0, world.seed),
+      fork: world.pendingFork ? {
+        index: world.pendingFork.index,
+        decisionS: world.pendingFork.decisionS,
+        left: { name: world.pendingFork.left.name, theme: world.pendingFork.left.theme },
+        right: { name: world.pendingFork.right.name, theme: world.pendingFork.right.theme }
+      } : null,
       records: records,
       tally: {
         sectors: world.records.length,
@@ -5177,8 +6563,21 @@
     if (!('serviceWorker' in navigator)) return;
     if (window.location.protocol !== 'https:' && window.location.protocol !== 'http:') return;
 
+    var hadController = !!navigator.serviceWorker.controller;
+    var reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (reloading || !hadController) return;
+      reloading = true;
+      window.location.reload();
+    });
+
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {
+      navigator.serviceWorker.register('./sw.js', {
+        scope: './',
+        updateViaCache: 'none'
+      }).then(function (registration) {
+        if (registration && registration.update) registration.update();
+      }).catch(function () {
         /* 离线能力不可用时不影响正常游戏 */
       });
     });
