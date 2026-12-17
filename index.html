@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#05081c">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="星际狂飙：一款可在浏览器直接运行的低模 3D 星际航行游戏。沿蜿蜒星路穿越完整星系，切开行星环、穿行碎星带、掠过双星与日冕。">
+  <meta name="application-name" content="星际狂飙">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="星际狂飙">
+  <title>星际狂飙</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest?v=49">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="css/style.css?v=49">
+</head>
+<body data-mode="loading">
+
+<!-- Lucide icons (ISC) inlined as an SVG sprite -->
+<svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></symbol>
+  <symbol id="i-gem" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="i-magnet" viewBox="0 0 24 24"><path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15"/><path d="m5 8 4 4"/><path d="m12 15 4 4"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M18 8 22 12 18 16"/><path d="m6 8-4 4 4 4"/><path d="M2 12h20"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol>
+  <symbol id="i-orbit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><path d="M10.4 21.9a10 10 0 0 0 9.941-15.416"/><path d="M13.5 2.1a10 10 0 0 0-9.841 15.416"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-crosshair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="22" x2="18" y1="12" y2="12"/><line x1="6" x2="2" y1="12" y2="12"/><line x1="12" x2="12" y1="6" y2="2"/><line x1="12" x2="12" y1="22" y2="18"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></symbol>
+</svg>
+
+<div id="app" class="app">
+  <!-- 3D stage -->
+  <div id="stage" class="stage">
+    <canvas id="gameCanvas" class="stage__canvas" aria-label="星际狂飙三维游戏场景：星系航线与飞船" data-i18n-aria="stage.canvasAria"></canvas>
+    <div class="fx fx--vignette" aria-hidden="true"></div>
+    <div class="fx fx--warp" id="warpFx" aria-hidden="true"></div>
+    <div class="fx fx--scan" aria-hidden="true"></div>
+    <div class="fx fx--hit" id="hitFx" aria-hidden="true"></div>
+  </div>
+
+  <!-- In-game HUD -->
+  <header id="hud" class="hud is-hidden" aria-label="游戏状态" data-i18n-aria="hud.aria">
+    <div class="hud__left">
+      <div class="hud__brand" aria-hidden="true">
+        <span class="brand-mark"><svg class="icon"><use href="#i-rocket"/></svg></span>
+        <span class="brand-type"><b>星际狂飙</b><small>STAR RUSH</small></span>
+      </div>
+      <div class="score-card panel-cut">
+        <div class="score-card__top">
+          <span class="hud-label" data-i18n="hud.score">得分 / SCORE</span>
+          <span class="score-card__tier" id="tierHud">LV.1</span>
+        </div>
+        <strong class="score-card__value" id="scoreValue">000000</strong>
+        <div class="score-card__foot"><span data-i18n="hud.best">最高纪录</span><b id="hudBest">0</b></div>
+      </div>
+      <div class="sector-chip">
+        <span class="hud-label" data-i18n="hud.sector">当前星区</span>
+        <b id="sectorName">星际航道</b>
+      </div>
+    </div>
+
+    <div class="hud__center panel-cut" role="group" aria-label="飞行数据" data-i18n-aria="hud.flightData">
+      <div class="hud-stat hud-stat--gem">
+        <svg class="icon hud-stat__icon" aria-hidden="true"><use href="#i-gem"/></svg>
+        <div class="hud-stat__copy"><span class="hud-label" data-i18n="hud.energy">星能</span><b id="gemValue">0</b></div>
+      </div>
+      <div class="hud-stat hud-stat--distance">
+        <svg class="icon hud-stat__icon" aria-hidden="true"><use href="#i-orbit"/></svg>
+        <div class="hud-stat__copy"><span class="hud-label" data-i18n="hud.distance">距离</span><b><span id="distanceValue">0</span><small>m</small></b></div>
+      </div>
+      <div class="hud-stat hud-stat--speed">
+        <svg class="icon hud-stat__icon" aria-hidden="true"><use href="#i-gauge"/></svg>
+        <div class="hud-stat__copy"><span class="hud-label" data-i18n="hud.speed">速度</span><b><span id="speedValue">0</span><small>km/h</small></b></div>
+      </div>
+      <div class="hud-stat hud-stat--mult">
+        <svg class="icon hud-stat__icon" aria-hidden="true"><use href="#i-zap"/></svg>
+        <div class="hud-stat__copy"><span class="hud-label" data-i18n="hud.multiplier">倍率</span><b id="multValue">x1.0</b></div>
+      </div>
+    </div>
+
+    <div class="hud__right">
+      <button id="hudLangBtn" class="hud-btn hud-btn--lang" type="button" aria-label="切换语言" title="切换语言" data-i18n-aria="lang.switchAria" data-i18n-title="lang.switchAria">
+        <span id="hudLangLabel" class="lang-glyph">EN</span>
+      </button>
+      <button id="hudMuteBtn" class="hud-btn" type="button" aria-label="静音" aria-pressed="false" title="音效开关 (M)">
+        <svg class="icon" aria-hidden="true"><use href="#i-volume"/></svg>
+      </button>
+      <button id="pauseBtn" class="hud-btn" type="button" aria-label="暂停游戏" title="暂停 (Space)" data-i18n-aria="hud.pause" data-i18n-title="hud.pauseTitle">
+        <svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Active power-ups -->
+  <div id="powerups" class="powerups is-hidden" aria-live="polite" aria-label="生效中的道具" data-i18n-aria="powerups.aria">
+    <div class="powerup powerup--shield" data-power="shield">
+      <span class="powerup__icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span>
+      <div class="powerup__body">
+        <div class="powerup__meta"><b data-i18n="power.shield.name">护盾</b><span class="powerup__time">0.0s</span></div>
+        <div class="powerup__bar"><i></i></div>
+      </div>
+    </div>
+    <div class="powerup powerup--magnet" data-power="magnet">
+      <span class="powerup__icon"><svg class="icon" aria-hidden="true"><use href="#i-magnet"/></svg></span>
+      <div class="powerup__body">
+        <div class="powerup__meta"><b data-i18n="power.magnet.name">磁力场</b><span class="powerup__time">0.0s</span></div>
+        <div class="powerup__bar"><i></i></div>
+      </div>
+    </div>
+    <div class="powerup powerup--boost" data-power="boost">
+      <span class="powerup__icon"><svg class="icon" aria-hidden="true"><use href="#i-zap"/></svg></span>
+      <div class="powerup__body">
+        <div class="powerup__meta"><b data-i18n="power.boost.name">超频 x2</b><span class="powerup__time">0.0s</span></div>
+        <div class="powerup__bar"><i></i></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastLayer" class="toast-layer" aria-live="polite"></div>
+
+  <div id="touchHint" class="touch-hint" aria-hidden="true">
+    <div class="touch-hint__desktop">
+      <span class="hint-item"><kbd>A</kbd><kbd>D</kbd> <span data-i18n="hint.lateral">横向航行</span></span>
+      <i></i>
+      <span class="hint-item"><kbd>W</kbd><kbd>S</kbd> <span data-i18n="hint.vertical">升降航向</span></span>
+      <i></i>
+      <span class="hint-item"><kbd>J</kbd> <span data-i18n="hint.fire">舰炮</span></span>
+      <i></i>
+      <span class="hint-item"><kbd>Space</kbd> <span data-i18n="hint.pause">暂停</span></span>
+    </div>
+    <div class="touch-hint__mobile">
+      <span><svg class="icon" aria-hidden="true"><use href="#i-move"/></svg><span data-i18n="hint.touchMove">左下摇杆控制航向</span></span>
+      <span><svg class="icon" aria-hidden="true"><use href="#i-crosshair"/></svg><span data-i18n="hint.touchFire">右下按钮舰炮开火</span></span>
+    </div>
+  </div>
+
+  <div id="joystick" class="joystick is-hidden" data-no-swipe aria-label="航行摇杆" data-i18n-aria="controls.joystickAria">
+    <span class="joystick__ring" aria-hidden="true"></span>
+    <span id="joystickKnob" class="joystick__knob" aria-hidden="true">
+      <svg class="icon"><use href="#i-move"/></svg>
+    </span>
+  </div>
+
+  <button id="fireBtn" class="fire-btn is-hidden" type="button" aria-label="舰炮开火" title="沿当前航向开火（J / Z / 鼠标左键）" data-i18n-aria="fire.aria" data-i18n-title="fire.title">
+    <span class="fire-btn__pulse" aria-hidden="true"></span>
+    <svg class="icon" aria-hidden="true"><use href="#i-crosshair"/></svg>
+    <span class="fire-btn__label" data-i18n="fire.label">开火</span>
+    <kbd class="fire-btn__key">J</kbd>
+  </button>
+
+  <div id="floatLayer" class="float-layer" aria-hidden="true"></div>
+
+  <!-- Start screen -->
+  <main id="startScreen" class="overlay start-screen" aria-labelledby="gameTitle">
+    <div class="start-screen__panel">
+      <div class="eyebrow">
+        <span class="eyebrow__pulse" aria-hidden="true"></span>
+        <span data-i18n="start.eyebrow">深空领航员</span>
+        <span class="eyebrow__slash" aria-hidden="true">//</span>
+        <span data-i18n="start.map">星图 07</span>
+      </div>
+
+      <h1 id="gameTitle" class="game-title" aria-label="星际狂飙">
+        <span class="game-title__astro" data-i18n="title.line1">星际</span>
+        <span class="game-title__sprint" data-i18n="title.line2">狂飙</span>
+      </h1>
+
+      <p class="game-subtitle"><strong data-i18n="start.subtitleStrong">星际狂飙</strong><span data-i18n="start.subtitle">驾驶星舰沿蜿蜒星路穿越一座座完整星系：切入行星环、穿行碎星带、掠过双星与日冕。</span></p>
+
+      <div class="start-actions">
+        <button id="startBtn" class="btn btn--primary btn--start" type="button">
+          <span class="btn__icon"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+          <span class="btn__copy">
+            <b data-i18n="start.start">启动跃迁</b>
+            <small>
+              <span class="only-fine"><span data-i18n="start.pressSpace">按</span> <kbd>Space</kbd> <span data-i18n="start.launch">启航</span></span>
+              <span class="only-coarse" data-i18n="start.tapLaunch">点击启航</span>
+            </small>
+          </span>
+          <svg class="icon btn__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+        </button>
+        <button id="menuMuteBtn" class="btn btn--sound" type="button" aria-label="切换音效">
+          <svg class="icon" aria-hidden="true"><use href="#i-volume"/></svg>
+          <span id="menuMuteLabel">音效开启</span>
+        </button>
+        <button id="menuLangBtn" class="btn btn--sound btn--lang" type="button" aria-label="切换语言" title="切换语言" data-i18n-aria="lang.switchAria" data-i18n-title="lang.switchAria">
+          <span id="menuLangLabel" class="lang-glyph">EN</span>
+        </button>
+      </div>
+
+      <div class="start-stats" aria-label="历史战绩" data-i18n-aria="start.statsAria">
+        <div class="start-stat">
+          <span><svg class="icon" aria-hidden="true"><use href="#i-trophy"/></svg><span data-i18n="start.best">最高纪录</span></span>
+          <strong id="menuBest">0</strong>
+        </div>
+        <div class="start-stat">
+          <span><svg class="icon" aria-hidden="true"><use href="#i-orbit"/></svg><span data-i18n="start.farthest">最远航程</span></span>
+          <strong><span id="menuBestDistance">0</span><small>m</small></strong>
+        </div>
+        <div class="start-stat start-stat--wide">
+          <span><svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg><span data-i18n="start.endless">无限星图</span></span>
+          <strong class="start-stat__text" data-i18n="start.endlessSub">蜿蜒星系航道 · 越飞越快</strong>
+        </div>
+      </div>
+
+      <div class="control-panel" id="controlPanel">
+        <div class="control-panel__head">
+          <button id="controlToggle" class="control-panel__toggle" type="button" aria-expanded="true" aria-controls="controlPanelBody">
+            <span class="control-panel__title" data-i18n="controls.title">操作说明</span>
+            <span class="control-panel__chevron" aria-hidden="true">
+              <svg class="icon"><use href="#i-chevron"/></svg>
+            </span>
+          </button>
+          <span class="control-panel__tags">
+            <span class="control-tag"><svg class="icon" aria-hidden="true"><use href="#i-keyboard"/></svg><span data-i18n="controls.keyboard">键盘</span></span>
+            <span class="control-tag control-tag--touch"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span data-i18n="controls.touch">触屏</span></span>
+          </span>
+        </div>
+
+        <div id="controlPanelBody" class="control-panel__body">
+          <div class="control-grid">
+            <div class="control-row">
+              <div class="control-row__keys"><kbd>A</kbd><kbd>D</kbd><span>/</span><kbd>←</kbd><kbd>→</kbd></div>
+              <b data-i18n="controls.lateral">横向航行</b>
+            </div>
+            <div class="control-row">
+              <div class="control-row__keys"><kbd>W</kbd><kbd>S</kbd><span>/</span><kbd>↑</kbd><kbd>↓</kbd></div>
+              <b data-i18n="controls.vertical">升降航向</b>
+            </div>
+            <div class="control-row">
+              <div class="control-row__keys"><kbd>J</kbd><kbd>Z</kbd></div>
+              <b data-i18n="controls.fire">舰炮开火</b>
+            </div>
+            <div class="control-row">
+              <div class="control-row__keys"><kbd class="kbd--wide">Space</kbd></div>
+              <b data-i18n="controls.pause">暂停 / 继续</b>
+            </div>
+          </div>
+
+          <div class="touch-grid">
+            <div class="touch-chip">
+              <span class="touch-chip__arrows"><svg class="icon" aria-hidden="true"><use href="#i-move"/></svg></span>
+              <span class="touch-chip__copy"><span data-i18n="controls.touchStick">左下摇杆</span><b data-i18n="controls.touchSteer">控制航向</b></span>
+            </div>
+            <div class="touch-chip">
+              <span class="touch-chip__arrows"><svg class="icon" aria-hidden="true"><use href="#i-crosshair"/></svg></span>
+              <span class="touch-chip__copy"><span data-i18n="controls.touchButton">右下按钮</span><b data-i18n="controls.touchFire">舰炮开火</b></span>
+            </div>
+          </div>
+
+          <p class="control-note">
+            <span><kbd>J</kbd><kbd>Z</kbd> / <span data-i18n="controls.noteMouseFire">鼠标左键 开火</span></span>
+            <span>· <kbd>M</kbd> <span data-i18n="controls.noteMute">静音</span></span>
+            <span>· <kbd>Esc</kbd> <span data-i18n="controls.notePause">暂停 / 继续</span></span>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="start-screen__meta" aria-hidden="true">
+      <span data-i18n="start.metaMap">星图 07</span><i></i><span data-i18n="start.metaReady">跃迁航线就绪</span>
+    </div>
+  </main>
+
+  <!-- Pause modal -->
+  <section id="pauseModal" class="modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+    <div class="modal__backdrop"></div>
+    <div class="modal__panel panel-cut">
+      <button id="pauseCloseBtn" class="modal__close" type="button" aria-label="继续游戏" title="继续 (Esc)" data-i18n-aria="pause.closeAria" data-i18n-title="pause.closeTitle">
+        <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+      </button>
+      <div class="modal__tag modal__tag--cyan"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg><span data-i18n="pause.tag">任务暂停</span></div>
+      <h2 id="pauseTitle" class="modal__title" data-i18n="pause.title">引擎待机</h2>
+      <p class="modal__subtitle" data-i18n="pause.subtitle">任务已暂停，星图航线已锁定。</p>
+
+      <div class="modal__mini-stats">
+        <div><span data-i18n="pause.score">当前得分</span><b id="pauseScore">0</b></div>
+        <div><span data-i18n="pause.distance">已飞行</span><b><span id="pauseDistance">0</span><small>m</small></b></div>
+        <div><span data-i18n="pause.energy">星能</span><b id="pauseGems">0</b></div>
+      </div>
+
+      <div class="modal__actions">
+        <button id="resumeBtn" class="btn btn--primary btn--wide" type="button">
+          <span class="btn__icon"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+          <span class="btn__copy">
+            <b data-i18n="pause.resume">继续航行</b>
+            <small>
+              <span class="only-fine"><span data-i18n="pause.pressSpace">按</span> <kbd>Space</kbd> <span data-i18n="pause.continue">继续</span></span>
+              <span class="only-coarse" data-i18n="pause.backToRoute">回到星路</span>
+            </small>
+          </span>
+        </button>
+        <div class="modal__actions-row">
+          <button id="pauseRestartBtn" class="btn btn--ghost" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg><span data-i18n="pause.restart">重新开始</span>
+          </button>
+          <button id="pauseHomeBtn" class="btn btn--ghost" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-home"/></svg><span data-i18n="pause.home">返回主界面</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Game over modal -->
+  <section id="overModal" class="modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="overTitle">
+    <div class="modal__backdrop"></div>
+    <div class="modal__panel modal__panel--danger panel-cut">
+      <div class="modal__tag modal__tag--danger"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="over.tag">信号中断</span></div>
+      <h2 id="overTitle" class="modal__title" data-i18n="over.title">飞船失联</h2>
+      <p class="modal__subtitle" data-i18n="over.subtitle">星尘不会为谁停留，校准航线再启航。</p>
+
+      <div class="record-badge" id="recordBadge"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg><span data-i18n="over.record">新纪录 · NEW RECORD</span></div>
+
+      <div class="result-grid">
+        <div class="result-cell result-cell--hero">
+          <span data-i18n="over.finalScore">最终得分</span>
+          <strong id="overScore">0</strong>
+        </div>
+        <div class="result-cell">
+          <span data-i18n="over.distance">飞行距离</span>
+          <strong><span id="overDistance">0</span><small>m</small></strong>
+        </div>
+        <div class="result-cell">
+          <span data-i18n="over.energy">收集星能</span>
+          <strong id="overGems">0</strong>
+        </div>
+        <div class="result-cell">
+          <span data-i18n="over.speed">最高速度</span>
+          <strong><span id="overSpeed">0</span><small>km/h</small></strong>
+        </div>
+        <div class="result-cell">
+          <span data-i18n="over.sector">抵达星区</span>
+          <strong id="overTier">LV.1</strong>
+        </div>
+        <div class="result-cell result-cell--wide">
+          <span data-i18n="over.best">历史最佳</span>
+          <strong id="overBest">0</strong>
+        </div>
+      </div>
+
+      <div class="modal__actions">
+        <button id="retryBtn" class="btn btn--primary btn--wide" type="button">
+          <span class="btn__icon"><svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg></span>
+          <span class="btn__copy">
+            <b data-i18n="over.retry">再次启航</b>
+            <small>
+              <span class="only-fine"><span data-i18n="over.pressSpace">按</span> <kbd>Space</kbd> <span data-i18n="over.restart">一键重开</span></span>
+              <span class="only-coarse" data-i18n="over.tapRetry">一键重开</span>
+            </small>
+          </span>
+        </button>
+        <button id="overHomeBtn" class="btn btn--ghost btn--wide" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#i-home"/></svg><span data-i18n="over.home">返回主界面</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Loader -->
+  <div id="loader" class="loader" role="status" aria-live="polite">
+    <div class="loader__inner">
+      <div class="loader__orbit" aria-hidden="true">
+        <i></i>
+        <span class="loader__rocket"><svg class="icon"><use href="#i-rocket"/></svg></span>
+      </div>
+      <div class="loader__title" data-i18n="title.full">星际狂飙</div>
+      <div class="loader__text" id="loaderText" data-i18n="loader.loading">正在绘制星图航线…</div>
+      <div class="loader__bar" aria-hidden="true"><i></i></div>
+    </div>
+  </div>
+</div>
+
+<noscript>
+  <div class="noscript">需要启用 JavaScript 才能启动《星际狂飙》 / JavaScript is required to run Star Rush.</div>
+</noscript>
+
+<!-- 本地依赖保证 PWA 离线启动 -->
+<script src="vendor/three.min.js?v=49"></script>
+<script src="js/audio.js?v=49"></script>
+<script src="js/patterns.js?v=49"></script>
+<script src="js/game.js?v=49"></script>
+</body>
+</html>

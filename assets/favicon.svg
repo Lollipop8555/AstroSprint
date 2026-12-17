@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="星际狂飙">
+  <defs>
+    <radialGradient id="bg" cx="30%" cy="22%" r="92%">
+      <stop offset="0" stop-color="#1b2f76"/>
+      <stop offset="0.48" stop-color="#0a1234"/>
+      <stop offset="1" stop-color="#03050f"/>
+    </radialGradient>
+    <linearGradient id="streak" x1="112" y1="424" x2="350" y2="232" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffca55"/>
+      <stop offset="0.48" stop-color="#ff7a3d"/>
+      <stop offset="1" stop-color="#ff3e79"/>
+    </linearGradient>
+    <linearGradient id="star" x1="250" y1="106" x2="372" y2="336" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.45" stop-color="#8eeeff"/>
+      <stop offset="1" stop-color="#5177ff"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="102" y1="332" x2="424" y2="164" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4fe5ff" stop-opacity="0"/>
+      <stop offset="0.28" stop-color="#5fe6ff" stop-opacity="0.72"/>
+      <stop offset="0.72" stop-color="#9b7bff" stop-opacity="0.68"/>
+      <stop offset="1" stop-color="#ff72c7" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="glow" x="-45%" y="-45%" width="190%" height="190%">
+      <feGaussianBlur stdDeviation="9" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bg)"/>
+
+  <g fill="#cfefff">
+    <circle cx="82" cy="108" r="3" opacity="0.72"/>
+    <circle cx="146" cy="72" r="2" opacity="0.5"/>
+    <circle cx="414" cy="98" r="2.4" opacity="0.64"/>
+    <circle cx="438" cy="342" r="2.8" opacity="0.55"/>
+    <circle cx="386" cy="414" r="2" opacity="0.48"/>
+    <circle cx="78" cy="286" r="2.4" opacity="0.48"/>
+    <circle cx="322" cy="52" r="1.6" opacity="0.45"/>
+    <circle cx="62" cy="198" r="1.6" opacity="0.4"/>
+  </g>
+
+  <ellipse cx="264" cy="252" rx="178" ry="68" transform="rotate(-30 264 252)"
+           fill="none" stroke="url(#ring)" stroke-width="8" stroke-linecap="round" opacity="0.82"/>
+
+  <path d="M122 390 C188 352 248 306 300 246 L338 282 C290 344 226 388 152 414 Z"
+        fill="url(#streak)" filter="url(#glow)" opacity="0.96"/>
+  <path d="M150 414 C214 382 270 336 314 292"
+        fill="none" stroke="#ffb05c" stroke-opacity="0.55" stroke-width="10" stroke-linecap="round"/>
+  <path d="M98 344 C170 306 232 256 282 194"
+        fill="none" stroke="#5fe6ff" stroke-opacity="0.38" stroke-width="8" stroke-linecap="round"/>
+
+  <path d="M352 102 L380 190 L444 218 L380 246 L352 334 L324 246 L260 218 L324 190 Z"
+        fill="url(#star)" filter="url(#glow)"/>
+  <path d="M352 102 L380 190 L444 218 L380 246 L352 334 Z"
+        fill="#ffffff" fill-opacity="0.22"/>
+  <path d="M352 156 L366 202 L412 218 L366 234 L352 280 L338 234 L292 218 L338 202 Z"
+        fill="#ffffff" fill-opacity="0.58"/>
+
+  <path d="M162 128 L172 158 L202 168 L172 178 L162 208 L152 178 L122 168 L152 158 Z"
+        fill="#ffe18a" filter="url(#glow)"/>
+  <circle cx="162" cy="168" r="6" fill="#fff8dd"/>
+</svg>
