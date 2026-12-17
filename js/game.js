@@ -176,7 +176,10 @@
       'toast.boostEndSub': '速度恢复 · 继续穿行星系',
       'toast.plasmaImmune': '等离子流 · 无法击穿',
       'toast.iceShatter': '冰晶击碎 +',
-      'toast.rockClear': '星带碎石清除 +'
+      'toast.rockClear': '星带碎石清除 +',
+      'update.title': '新版本已就绪',
+      'update.sub': '点击刷新页面',
+      'update.aria': '新版本已就绪，点击刷新页面'
     },
     en: {
       'meta.title': 'Star Rush',
@@ -324,7 +327,10 @@
       'toast.boostEndSub': 'Speed restored · Keep crossing systems',
       'toast.plasmaImmune': 'Plasma · Indestructible',
       'toast.iceShatter': 'Ice Shattered +',
-      'toast.rockClear': 'Rock Cleared +'
+      'toast.rockClear': 'Rock Cleared +',
+      'update.title': 'New version ready',
+      'update.sub': 'Tap to refresh',
+      'update.aria': 'New version ready, tap to refresh'
     }
   };
 
@@ -506,6 +512,7 @@
     dom.shareRouteBtn = byId('shareRouteBtn');
     dom.retryBtn = byId('retryBtn');
     dom.overHomeBtn = byId('overHomeBtn');
+    dom.updateBanner = byId('updateBanner');
     dom.warpFx = byId('warpFx');
     dom.hitFx = byId('hitFx');
   }
@@ -6545,6 +6552,10 @@
 
     setControlsExpanded(!controlsSeen);
     setMode('menu');
+    if (pendingSwUpdate) {
+      reloadForUpdate();
+      return;
+    }
     blurActive();
   }
 
@@ -6937,6 +6948,9 @@
     dom.pauseHomeBtn.addEventListener('click', goMenu);
     dom.retryBtn.addEventListener('click', startGame);
     dom.overHomeBtn.addEventListener('click', goMenu);
+    if (dom.updateBanner) {
+      dom.updateBanner.addEventListener('click', reloadForUpdate);
+    }
     if (dom.shareRouteBtn) {
       dom.shareRouteBtn.addEventListener('click', shareRouteMap);
     }
@@ -7276,27 +7290,68 @@
 
   window.AstroSprint = { getSnapshot: getSnapshot };
 
+  var pendingSwUpdate = false;
+  var swReloading = false;
+  var swRegistration = null;
+
+  function reloadForUpdate() {
+    if (swReloading) return;
+    swReloading = true;
+    window.location.reload();
+  }
+
+  function isHomeScreen() {
+    return mode === 'loading' || mode === 'menu';
+  }
+
+  function handleSwUpdateReady() {
+    pendingSwUpdate = true;
+    if (isHomeScreen()) {
+      reloadForUpdate();
+      return;
+    }
+    if (dom.updateBanner) {
+      dom.updateBanner.classList.remove('is-hidden');
+    }
+  }
+
   function registerServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
     if (window.location.protocol !== 'https:' && window.location.protocol !== 'http:') return;
 
-    var hadController = !!navigator.serviceWorker.controller;
-    var reloading = false;
+    var hasController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (reloading || !hadController) return;
-      reloading = true;
-      window.location.reload();
+      if (!hasController) {
+        hasController = true;
+        return;
+      }
+      handleSwUpdateReady();
     });
+
+    function checkForUpdate() {
+      if (!swRegistration || !swRegistration.update) return;
+      try {
+        var result = swRegistration.update();
+        if (result && result.catch) result.catch(function () { /* 忽略更新检查失败 */ });
+      } catch (err) {
+        /* 忽略更新检查失败 */
+      }
+    }
 
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('./sw.js', {
         scope: './',
         updateViaCache: 'none'
       }).then(function (registration) {
-        if (registration && registration.update) registration.update();
+        swRegistration = registration;
+        checkForUpdate();
       }).catch(function () {
         /* 离线能力不可用时不影响正常游戏 */
       });
+    });
+
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) checkForUpdate();
     });
   }
 

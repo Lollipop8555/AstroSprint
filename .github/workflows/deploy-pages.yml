@@ -26,6 +26,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Stamp asset version
+        run: node scripts/sync-version.mjs "${GITHUB_SHA::8}"
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
@@ -33,6 +36,9 @@ jobs:
         run: |
           mkdir -p _site
           cp -R index.html css js vendor assets manifest.webmanifest sw.js .nojekyll _site/
+
+      - name: Vendor fonts into site
+        run: node scripts/vendor-fonts.mjs _site
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

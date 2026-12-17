@@ -6,16 +6,16 @@
 
 'use strict';
 
-var CACHE_NAME = 'xingji-kuangbiao-v57';
+var CACHE_NAME = 'xingji-kuangbiao-v59';
 var CORE_ASSETS = [
   './',
   './index.html',
-  './css/style.css?v=57',
-  './js/audio.js?v=57',
-  './js/patterns.js?v=57',
-  './js/game.js?v=57',
-  './vendor/three.min.js?v=57',
-  './manifest.webmanifest?v=57',
+  './css/style.css?v=59',
+  './js/audio.js?v=59',
+  './js/patterns.js?v=59',
+  './js/game.js?v=59',
+  './vendor/three.min.js?v=59',
+  './manifest.webmanifest?v=59',
   './assets/favicon.svg',
   './assets/icons/favicon-32.png',
   './assets/icons/apple-touch-icon.png',
@@ -38,7 +38,7 @@ self.addEventListener('activate', function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
       return Promise.all(keys.filter(function (key) {
-        return key !== CACHE_NAME;
+        return key.indexOf('xingji-kuangbiao-') === 0 && key !== CACHE_NAME;
       }).map(function (key) {
         return caches.delete(key);
       }));
